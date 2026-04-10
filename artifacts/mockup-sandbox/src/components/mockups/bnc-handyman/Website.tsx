@@ -72,11 +72,11 @@ export function Website() {
                   Get a Free Quote
                 </a>
                 <a
-                  href="tel:+85298765432"
+                  href="tel:+85297731440"
                   className="flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white border border-white/30 font-semibold px-6 py-3 rounded-full transition-colors text-sm backdrop-blur-sm"
                 >
                   <Phone className="w-4 h-4" />
-                  +852 9876 5432
+                  +852 9773 1440
                 </a>
               </div>
             </div>
@@ -222,29 +222,39 @@ export function Website() {
       {/* Contact */}
       <section id="contact" className="py-20 bg-stone-900 text-white">
         <div className="max-w-5xl mx-auto px-6">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
+          <div className="grid md:grid-cols-2 gap-12 items-start">
+            {/* Left — contact details */}
             <div>
               <h2 className="text-3xl font-bold mb-4">Get a free quote today.</h2>
               <p className="text-stone-400 text-base leading-relaxed mb-8">
                 Send us a WhatsApp message with photos of your project and we'll get back to you fast with a clear, no-surprise price.
               </p>
               <div className="space-y-5">
-                <a href="https://wa.me/85298765432" className="flex items-center gap-4 group">
+                <a href="https://wa.me/85297731440" className="flex items-center gap-4 group">
                   <div className="w-11 h-11 bg-[#25D366]/20 rounded-full flex items-center justify-center text-[#25D366] shrink-0">
                     <MessageCircle className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="text-xs text-stone-500 font-medium uppercase tracking-wide">WhatsApp (Fastest)</div>
-                    <div className="text-white font-bold text-lg group-hover:text-[#25D366] transition-colors">+852 9876 5432</div>
+                    <div className="text-white font-bold text-lg group-hover:text-[#25D366] transition-colors">+852 9773 1440</div>
                   </div>
                 </a>
-                <a href="tel:+85298765432" className="flex items-center gap-4 group">
+                <a href="tel:+85297731440" className="flex items-center gap-4 group">
                   <div className="w-11 h-11 bg-orange-600/20 rounded-full flex items-center justify-center text-orange-500 shrink-0">
                     <Phone className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="text-xs text-stone-500 font-medium uppercase tracking-wide">Call Us</div>
-                    <div className="text-white font-bold text-lg group-hover:text-orange-500 transition-colors">+852 9876 5432</div>
+                    <div className="text-white font-bold text-lg group-hover:text-orange-500 transition-colors">+852 9773 1440</div>
+                  </div>
+                </a>
+                <a href="mailto:Balasidhu9@gmail.com" className="flex items-center gap-4 group">
+                  <div className="w-11 h-11 bg-stone-700 rounded-full flex items-center justify-center text-stone-400 shrink-0">
+                    <Mail className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-xs text-stone-500 font-medium uppercase tracking-wide">Email</div>
+                    <div className="text-white font-bold text-base group-hover:text-orange-400 transition-colors">Balasidhu9@gmail.com</div>
                   </div>
                 </a>
                 <div className="flex items-center gap-4">
@@ -258,22 +268,40 @@ export function Website() {
                 </div>
               </div>
             </div>
-            <div>
+
+            {/* Right — QR code + buttons */}
+            <div className="flex flex-col items-center gap-5">
+              {/* WhatsApp QR Code */}
+              <div className="bg-white rounded-2xl p-5 flex flex-col items-center gap-3 w-full shadow-xl">
+                <div className="flex items-center gap-2 text-stone-700 font-semibold text-sm">
+                  <MessageCircle className="w-4 h-4 text-[#25D366]" />
+                  Scan to chat on WhatsApp
+                </div>
+                <a href="https://wa.me/85297731440" target="_blank" rel="noopener noreferrer">
+                  <img
+                    src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://wa.me/85297731440&color=000000&bgcolor=FFFFFF&margin=8"
+                    alt="WhatsApp QR Code — B&C Handyman"
+                    className="w-44 h-44 rounded-lg"
+                  />
+                </a>
+                <p className="text-stone-400 text-xs text-center">Point your phone camera at the code<br />to open a WhatsApp chat instantly</p>
+              </div>
+
               <a
-                href="https://wa.me/85298765432"
-                className="flex items-center justify-center gap-3 w-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold text-lg py-5 px-8 rounded-2xl transition-colors mb-4 shadow-lg shadow-green-900/30"
+                href="https://wa.me/85297731440"
+                className="flex items-center justify-center gap-3 w-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold text-base py-4 px-8 rounded-2xl transition-colors shadow-lg shadow-green-900/30"
               >
-                <MessageCircle className="w-6 h-6" />
-                Message us on WhatsApp
+                <MessageCircle className="w-5 h-5" />
+                Message on WhatsApp
               </a>
               <a
-                href="tel:+85298765432"
-                className="flex items-center justify-center gap-3 w-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-lg py-5 px-8 rounded-2xl transition-colors shadow-lg shadow-orange-900/30"
+                href="tel:+85297731440"
+                className="flex items-center justify-center gap-3 w-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-base py-4 px-8 rounded-2xl transition-colors shadow-lg shadow-orange-900/30"
               >
-                <Phone className="w-6 h-6" />
-                Call +852 9876 5432
+                <Phone className="w-5 h-5" />
+                Call +852 9773 1440
               </a>
-              <p className="text-center text-stone-500 text-sm mt-4">Mon – Sat, 9:00am – 6:00pm</p>
+              <p className="text-stone-500 text-xs">Mon – Sat, 9:00am – 6:00pm</p>
             </div>
           </div>
         </div>
