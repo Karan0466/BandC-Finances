@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/bnc-app/"
+title = "B&C Handyman App"
+version = "1.0.0"
+id = "artifacts/bnc-app"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/bnc-app/" ]
+localPort = 25297
+
+[services.development]
+run = "pnpm --filter @workspace/bnc-app run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/bnc-app", "run", "build" ]
+publicDir = "artifacts/bnc-app/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25297"
+BASE_PATH = "/bnc-app/"
