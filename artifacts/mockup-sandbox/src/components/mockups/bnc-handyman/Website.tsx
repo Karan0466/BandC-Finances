@@ -5,6 +5,7 @@ import {
   Wrench,
   Phone,
   MessageCircle,
+  Mail,
   MapPin,
   ChevronRight,
   ShieldCheck,
@@ -34,11 +35,11 @@ export function Website() {
             <a href="#contact" className="hover:text-orange-600 transition-colors">Contact</a>
           </nav>
           <a
-            href="https://wa.me/85298765432"
+            href="https://wa.me/85297731440"
             className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold px-4 py-2 rounded-full transition-colors"
           >
             <MessageCircle className="w-4 h-4" />
-            WhatsApp Us
+            WhatsApp: +852 9773 1440
           </a>
         </div>
       </header>
