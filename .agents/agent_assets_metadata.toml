@@ -1,0 +1,32 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "qNKsRwxTc9nbZ_A5Uyubk"
+uri = "file://artifacts/mockup-sandbox/public/images/bnc-hero.png"
+type = "image"
+title = "Handyman in HK apartment"
+
+[[generated]]
+id = "rCUSszT3ixDxqX7sKYqRB"
+uri = "file://artifacts/mockup-sandbox/public/images/bnc-painting.png"
+type = "image"
+title = "Interior painting work"
+
+[[generated]]
+id = "JOYZ2ktKIQHYTyXePJwMC"
+uri = "file://artifacts/mockup-sandbox/public/images/bnc-floor.png"
+type = "image"
+title = "Wooden floor polishing"
+
+[[generated]]
+id = "Bf-odJW8JZUYBLowa6A61"
+uri = "file://artifacts/mockup-sandbox/public/images/bnc-reno.png"
+type = "image"
+title = "Renovation in progress"
+
+[[generated]]
+id = "gGz1iD6YgPY1TT2lWSxrM"
+uri = "file://artifacts/mockup-sandbox/public/images/bnc-repair.png"
+type = "image"
+title = "Repair maintenance work"
