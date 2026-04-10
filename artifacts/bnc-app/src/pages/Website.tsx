@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   PaintRoller,
   Hammer,
@@ -10,14 +10,271 @@ import {
   ChevronRight,
   ShieldCheck,
   Clock,
-  Star
+  Star,
+  X,
+  Calculator,
+  Ruler,
+  ChevronDown,
+  ChevronUp,
+  Zap
 } from 'lucide-react';
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
+type ServiceKey = 'painting' | 'floor' | 'renovation' | 'repair';
+
+interface ServiceConfig {
+  name: string;
+  nameZh: string;
+  icon: React.ReactNode;
+  pricePerSqFt: { low: number; high: number };
+  unit: string;
+  tip: string;
+  color: string;
+}
+
+const SERVICES: Record<ServiceKey, ServiceConfig> = {
+  painting: {
+    name: 'Interior Painting',
+    nameZh: '油漆工程',
+    icon: <PaintRoller className="w-5 h-5" />,
+    pricePerSqFt: { low: 12, high: 22 },
+    unit: 'sq ft',
+    tip: 'Includes primer coat, 2 finish coats, masking & drop sheets.',
+    color: 'bg-orange-50 text-orange-600 border-orange-200',
+  },
+  floor: {
+    name: 'Floor Polishing',
+    nameZh: '地板拋光',
+    icon: <span className="font-bold text-base">木</span>,
+    pricePerSqFt: { low: 18, high: 32 },
+    unit: 'sq ft',
+    tip: 'Includes dust-free sanding, 2 coats of sealant, buffing.',
+    color: 'bg-amber-50 text-amber-600 border-amber-200',
+  },
+  renovation: {
+    name: 'Renovation',
+    nameZh: '裝修工程',
+    icon: <Hammer className="w-5 h-5" />,
+    pricePerSqFt: { low: 80, high: 180 },
+    unit: 'sq ft',
+    tip: 'Full renovation including materials, labour & project management.',
+    color: 'bg-blue-50 text-blue-600 border-blue-200',
+  },
+  repair: {
+    name: 'Repair & Maintenance',
+    nameZh: '維修保養',
+    icon: <Wrench className="w-5 h-5" />,
+    pricePerSqFt: { low: 8, high: 15 },
+    unit: 'sq ft',
+    tip: 'Estimated range. Repairs are often quoted by job — contact us for a free assessment.',
+    color: 'bg-slate-50 text-slate-600 border-slate-200',
+  },
+};
+
+const formatHKD = (val: number) =>
+  new Intl.NumberFormat('en-HK', { style: 'currency', currency: 'HKD', minimumFractionDigits: 0 }).format(val);
+
+function QuoteModal({ service, onClose }: { service: ServiceKey; onClose: () => void }) {
+  const cfg = SERVICES[service];
+  const [sqft, setSqft] = useState('');
+  const [name, setName] = useState('');
+  const [notes, setNotes] = useState('');
+  const [step, setStep] = useState<'form' | 'result'>('form');
+
+  const numSqft = parseFloat(sqft);
+  const isValid = !isNaN(numSqft) && numSqft > 0;
+  const low  = isValid ? Math.round(numSqft * cfg.pricePerSqFt.low)  : 0;
+  const high = isValid ? Math.round(numSqft * cfg.pricePerSqFt.high) : 0;
+
+  function handleEstimate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!isValid) return;
+    setStep('result');
+  }
+
+  function buildWhatsApp() {
+    const lines = [
+      `Hi B&C Handyman, I'd like a quote for:`,
+      ``,
+      `🔧 Service: ${cfg.name} (${cfg.nameZh})`,
+      `📐 Area: ${numSqft} sq ft`,
+      `💰 Estimated range: ${formatHKD(low)} – ${formatHKD(high)}`,
+      name ? `👤 Name: ${name}` : '',
+      notes ? `📝 Notes: ${notes}` : '',
+      ``,
+      `Please confirm availability and final pricing. Thank you!`,
+    ].filter(l => l !== null).join('\n');
+    return `https://wa.me/85297731440?text=${encodeURIComponent(lines)}`;
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-stone-900/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+
+        {/* Header */}
+        <div className="bg-stone-900 text-white px-6 py-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-orange-600 rounded-lg flex items-center justify-center">
+                {cfg.icon}
+              </div>
+              <div>
+                <div className="font-bold text-base">{cfg.name}</div>
+                <div className="text-stone-400 text-xs">{cfg.nameZh} · Instant Estimate</div>
+              </div>
+            </div>
+            <button onClick={onClose} className="text-stone-400 hover:text-white transition-colors p-1 rounded-lg hover:bg-stone-800">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {step === 'form' ? (
+          <form onSubmit={handleEstimate} className="p-6 space-y-5">
+            {/* Sq ft input */}
+            <div>
+              <label className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2 block">
+                Area Size (Square Feet)
+              </label>
+              <div className="relative">
+                <Ruler className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="e.g. 500"
+                  value={sqft}
+                  onChange={e => setSqft(e.target.value)}
+                  className="w-full pl-10 pr-16 py-3 rounded-xl border-2 border-stone-200 focus:border-orange-500 focus:outline-none text-stone-900 font-semibold text-lg transition-colors"
+                  autoFocus
+                />
+                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm font-medium">sq ft</span>
+              </div>
+              {/* Live preview */}
+              {isValid && (
+                <div className="mt-3 bg-orange-50 border border-orange-200 rounded-xl px-4 py-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-orange-700">
+                    <Zap className="w-4 h-4" />
+                    <span className="text-sm font-semibold">Instant estimate</span>
+                  </div>
+                  <div className="text-orange-800 font-bold text-base">
+                    {formatHKD(low)} – {formatHKD(high)}
+                  </div>
+                </div>
+              )}
+              <p className="text-xs text-stone-400 mt-2">{cfg.tip}</p>
+            </div>
+
+            {/* Name */}
+            <div>
+              <label className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2 block">
+                Your Name <span className="text-stone-300 font-normal normal-case">(optional)</span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Mr Chan"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl border-2 border-stone-200 focus:border-orange-500 focus:outline-none text-stone-900 transition-colors text-sm"
+              />
+            </div>
+
+            {/* Notes */}
+            <div>
+              <label className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2 block">
+                Additional Notes <span className="text-stone-300 font-normal normal-case">(optional)</span>
+              </label>
+              <textarea
+                rows={2}
+                placeholder="e.g. 3-bedroom flat in Wan Chai, walls only"
+                value={notes}
+                onChange={e => setNotes(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl border-2 border-stone-200 focus:border-orange-500 focus:outline-none text-stone-900 transition-colors text-sm resize-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={!isValid}
+              className="w-full py-3.5 rounded-xl font-bold text-sm bg-orange-600 hover:bg-orange-700 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-colors flex items-center justify-center gap-2"
+            >
+              <Calculator className="w-4 h-4" />
+              Calculate My Estimate
+            </button>
+          </form>
+        ) : (
+          <div className="p-6 space-y-5">
+            {/* Result banner */}
+            <div className="bg-gradient-to-br from-stone-900 to-stone-800 rounded-2xl p-5 text-white text-center">
+              <div className="text-xs text-stone-400 uppercase tracking-wider mb-1">Estimated Price Range</div>
+              <div className="text-3xl font-extrabold mb-1">{formatHKD(low)} – {formatHKD(high)}</div>
+              <div className="text-stone-400 text-sm">for {numSqft} sq ft · {cfg.name}</div>
+            </div>
+
+            {/* Breakdown */}
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="bg-stone-50 rounded-xl p-3">
+                <div className="text-xs text-stone-400 mb-1">Area</div>
+                <div className="font-bold text-stone-900 text-sm">{numSqft} sq ft</div>
+              </div>
+              <div className="bg-stone-50 rounded-xl p-3">
+                <div className="text-xs text-stone-400 mb-1">Rate (Low)</div>
+                <div className="font-bold text-stone-900 text-sm">HK${cfg.pricePerSqFt.low}/sqft</div>
+              </div>
+              <div className="bg-stone-50 rounded-xl p-3">
+                <div className="text-xs text-stone-400 mb-1">Rate (High)</div>
+                <div className="font-bold text-stone-900 text-sm">HK${cfg.pricePerSqFt.high}/sqft</div>
+              </div>
+            </div>
+
+            <p className="text-xs text-stone-400 text-center leading-relaxed">
+              This is an automated estimate. Final pricing depends on site conditions, materials and access. Contact us for a free on-site quote.
+            </p>
+
+            {/* CTA buttons */}
+            <div className="space-y-3">
+              <a
+                href={buildWhatsApp()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-3 w-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-3.5 px-6 rounded-xl transition-colors"
+              >
+                <MessageCircle className="w-5 h-5" />
+                Send Quote Request via WhatsApp
+              </a>
+              <a
+                href="tel:+85297731440"
+                className="flex items-center justify-center gap-3 w-full bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold py-3 px-6 rounded-xl transition-colors text-sm"
+              >
+                <Phone className="w-4 h-4" />
+                Call +852 9773 1440
+              </a>
+            </div>
+
+            <button
+              onClick={() => setStep('form')}
+              className="w-full text-stone-400 hover:text-stone-600 text-xs flex items-center justify-center gap-1 transition-colors"
+            >
+              <ChevronUp className="w-3 h-3" /> Edit estimate
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function Website() {
+  const [quoteService, setQuoteService] = useState<ServiceKey | null>(null);
+
   return (
     <div className="min-h-screen bg-white text-stone-900 font-sans">
+
+      {quoteService && (
+        <QuoteModal service={quoteService} onClose={() => setQuoteService(null)} />
+      )}
 
       {/* Navigation */}
       <header className="sticky top-0 z-50 bg-white border-b border-stone-200">
@@ -68,7 +325,7 @@ export default function Website() {
               </p>
               <div className="flex flex-wrap gap-3">
                 <a
-                  href="#contact"
+                  href="#services"
                   className="bg-orange-600 hover:bg-orange-700 text-white font-semibold px-6 py-3 rounded-full transition-colors text-sm"
                 >
                   Get a Free Quote
@@ -97,6 +354,7 @@ export default function Website() {
           </div>
 
           <div className="grid md:grid-cols-2 gap-6">
+            {/* Painting */}
             <div className="group bg-white rounded-2xl overflow-hidden border border-stone-200 hover:shadow-lg transition-shadow duration-300">
               <div className="h-52 overflow-hidden">
                 <img
@@ -110,15 +368,22 @@ export default function Website() {
                   <PaintRoller className="w-5 h-5 text-orange-600" />
                   <h3 className="text-lg font-bold text-stone-900">Interior Painting</h3>
                 </div>
-                <p className="text-stone-500 text-sm leading-relaxed mb-4">
+                <p className="text-stone-500 text-sm leading-relaxed mb-2">
                   Premium anti-mold paints suited for Hong Kong's humidity. Single rooms to full apartments.
                 </p>
-                <a href="#contact" className="inline-flex items-center text-orange-600 text-sm font-semibold gap-1 hover:gap-2 transition-all">
-                  Request Quote <ChevronRight className="w-4 h-4" />
-                </a>
+                <div className="flex items-center gap-1.5 mb-4">
+                  <span className="text-xs bg-orange-50 text-orange-600 border border-orange-200 rounded-full px-2.5 py-0.5 font-medium">HK$12–22 / sq ft</span>
+                </div>
+                <button
+                  onClick={() => setQuoteService('painting')}
+                  className="inline-flex items-center text-orange-600 text-sm font-semibold gap-1 hover:gap-2 transition-all"
+                >
+                  <Calculator className="w-4 h-4" /> Get Instant Estimate <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
+            {/* Floor */}
             <div className="group bg-white rounded-2xl overflow-hidden border border-stone-200 hover:shadow-lg transition-shadow duration-300">
               <div className="h-52 overflow-hidden">
                 <img
@@ -132,15 +397,22 @@ export default function Website() {
                   <span className="text-orange-600 font-bold text-base">木</span>
                   <h3 className="text-lg font-bold text-stone-900">Floor Polishing</h3>
                 </div>
-                <p className="text-stone-500 text-sm leading-relaxed mb-4">
+                <p className="text-stone-500 text-sm leading-relaxed mb-2">
                   Restore your parquet or solid wood floors with dust-free sanding and durable sealant.
                 </p>
-                <a href="#contact" className="inline-flex items-center text-orange-600 text-sm font-semibold gap-1 hover:gap-2 transition-all">
-                  Request Quote <ChevronRight className="w-4 h-4" />
-                </a>
+                <div className="flex items-center gap-1.5 mb-4">
+                  <span className="text-xs bg-amber-50 text-amber-600 border border-amber-200 rounded-full px-2.5 py-0.5 font-medium">HK$18–32 / sq ft</span>
+                </div>
+                <button
+                  onClick={() => setQuoteService('floor')}
+                  className="inline-flex items-center text-orange-600 text-sm font-semibold gap-1 hover:gap-2 transition-all"
+                >
+                  <Calculator className="w-4 h-4" /> Get Instant Estimate <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
+            {/* Renovation */}
             <div className="group bg-white rounded-2xl overflow-hidden border border-stone-200 hover:shadow-lg transition-shadow duration-300">
               <div className="h-52 overflow-hidden">
                 <img
@@ -154,15 +426,22 @@ export default function Website() {
                   <Hammer className="w-5 h-5 text-orange-600" />
                   <h3 className="text-lg font-bold text-stone-900">Renovation</h3>
                 </div>
-                <p className="text-stone-500 text-sm leading-relaxed mb-4">
+                <p className="text-stone-500 text-sm leading-relaxed mb-2">
                   Kitchen, bathroom, tiling, cabinetry, and full flat makeovers — managed end to end.
                 </p>
-                <a href="#contact" className="inline-flex items-center text-orange-600 text-sm font-semibold gap-1 hover:gap-2 transition-all">
-                  Request Quote <ChevronRight className="w-4 h-4" />
-                </a>
+                <div className="flex items-center gap-1.5 mb-4">
+                  <span className="text-xs bg-blue-50 text-blue-600 border border-blue-200 rounded-full px-2.5 py-0.5 font-medium">HK$80–180 / sq ft</span>
+                </div>
+                <button
+                  onClick={() => setQuoteService('renovation')}
+                  className="inline-flex items-center text-orange-600 text-sm font-semibold gap-1 hover:gap-2 transition-all"
+                >
+                  <Calculator className="w-4 h-4" /> Get Instant Estimate <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
+            {/* Repair */}
             <div className="group bg-white rounded-2xl overflow-hidden border border-stone-200 hover:shadow-lg transition-shadow duration-300">
               <div className="h-52 overflow-hidden">
                 <img
@@ -176,12 +455,18 @@ export default function Website() {
                   <Wrench className="w-5 h-5 text-orange-600" />
                   <h3 className="text-lg font-bold text-stone-900">Repair &amp; Maintenance</h3>
                 </div>
-                <p className="text-stone-500 text-sm leading-relaxed mb-4">
+                <p className="text-stone-500 text-sm leading-relaxed mb-2">
                   Leaks, plumbing, electrical faults, spalling concrete, and general odd jobs done quickly.
                 </p>
-                <a href="#contact" className="inline-flex items-center text-orange-600 text-sm font-semibold gap-1 hover:gap-2 transition-all">
-                  Request Quote <ChevronRight className="w-4 h-4" />
-                </a>
+                <div className="flex items-center gap-1.5 mb-4">
+                  <span className="text-xs bg-slate-50 text-slate-600 border border-slate-200 rounded-full px-2.5 py-0.5 font-medium">HK$8–15 / sq ft</span>
+                </div>
+                <button
+                  onClick={() => setQuoteService('repair')}
+                  className="inline-flex items-center text-orange-600 text-sm font-semibold gap-1 hover:gap-2 transition-all"
+                >
+                  <Calculator className="w-4 h-4" /> Get Instant Estimate <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
             </div>
           </div>
