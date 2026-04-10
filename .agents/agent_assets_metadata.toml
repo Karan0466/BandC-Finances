@@ -30,3 +30,9 @@ id = "gGz1iD6YgPY1TT2lWSxrM"
 uri = "file://artifacts/mockup-sandbox/public/images/bnc-repair.png"
 type = "image"
 title = "Repair maintenance work"
+
+[[generated]]
+id = "pCnExJvmMmVE0-nfKrGVX"
+uri = "file://artifacts/bnc-mobile/assets/images/icon.png"
+type = "image"
+title = "generated_image"

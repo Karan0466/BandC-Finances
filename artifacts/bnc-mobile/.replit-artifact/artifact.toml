@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/bnc-mobile/"
+title = "B&C Handyman Mobile Dashboard"
+version = "1.0.0"
+id = "artifacts/bnc-mobile"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/bnc-mobile/" ]
+localPort = 19929
+
+[services.development]
+run = "pnpm --filter @workspace/bnc-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/bnc-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/bnc-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "19929"
+BASE_PATH = "/bnc-mobile/"
