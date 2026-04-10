@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -57,60 +58,121 @@ export default function AddTransactionModal({ visible, onClose }: Props) {
   };
 
   const styles = StyleSheet.create({
-    overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
+    overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" },
     sheet: {
-      backgroundColor: colors.card,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      paddingBottom: insets.bottom + 16,
+      backgroundColor: colors.background,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
+      paddingBottom: insets.bottom + 20,
+      overflow: "hidden",
     },
     handle: {
-      width: 40,
+      width: 36,
       height: 4,
-      backgroundColor: colors.border,
+      backgroundColor: "rgba(255,255,255,0.35)",
       borderRadius: 2,
       alignSelf: "center",
-      marginTop: 12,
-      marginBottom: 8,
+      marginTop: 10,
+      marginBottom: 0,
     },
-    header: {
+    gradientHeader: {
+      paddingHorizontal: 20,
+      paddingTop: 6,
+      paddingBottom: 20,
+    },
+    headerRow: {
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
-      paddingHorizontal: 20,
-      paddingVertical: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
+      marginBottom: 16,
     },
-    headerTitle: { fontSize: 18, fontWeight: "700" as const, color: colors.foreground },
-    closeBtn: { padding: 4 },
-    body: { padding: 20 },
-    label: { fontSize: 13, fontWeight: "600" as const, color: colors.mutedForeground, marginBottom: 8, textTransform: "uppercase" as const, letterSpacing: 0.5 },
-    toggle: { flexDirection: "row", backgroundColor: colors.muted, borderRadius: 10, padding: 4, marginBottom: 20 },
-    toggleBtn: { flex: 1, paddingVertical: 10, alignItems: "center", borderRadius: 8 },
-    toggleActive: { backgroundColor: colors.card, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-    toggleText: { fontSize: 15, fontWeight: "600" as const },
-    amountRow: { flexDirection: "row", alignItems: "center", backgroundColor: colors.muted, borderRadius: 12, paddingHorizontal: 16, marginBottom: 16 },
-    currencyLabel: { fontSize: 22, fontWeight: "700" as const, color: colors.mutedForeground },
-    amountInput: { flex: 1, fontSize: 28, fontWeight: "700" as const, color: colors.foreground, paddingVertical: 14, paddingLeft: 8 },
+    headerTitle: { fontSize: 20, fontWeight: "800" as const, color: "#fff", letterSpacing: -0.3 },
+    closeBtn: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: "rgba(255,255,255,0.15)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    toggle: {
+      flexDirection: "row",
+      backgroundColor: "rgba(255,255,255,0.12)",
+      borderRadius: 14,
+      padding: 4,
+    },
+    toggleBtn: {
+      flex: 1,
+      paddingVertical: 10,
+      alignItems: "center",
+      borderRadius: 11,
+      flexDirection: "row",
+      justifyContent: "center",
+      gap: 6,
+    },
+    toggleActive: {
+      backgroundColor: "rgba(255,255,255,0.95)",
+      shadowColor: "#000",
+      shadowOpacity: 0.15,
+      shadowRadius: 6,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 3,
+    },
+    toggleText: { fontSize: 14, fontWeight: "700" as const },
+    body: { paddingHorizontal: 20, paddingTop: 20 },
+    label: {
+      fontSize: 11,
+      fontWeight: "700" as const,
+      color: colors.mutedForeground,
+      marginBottom: 8,
+      textTransform: "uppercase" as const,
+      letterSpacing: 0.8,
+    },
+    amountRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.card,
+      borderRadius: 14,
+      paddingHorizontal: 16,
+      marginBottom: 16,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+    },
+    currencyLabel: { fontSize: 24, fontWeight: "700" as const, color: colors.mutedForeground },
+    amountInput: {
+      flex: 1,
+      fontSize: 30,
+      fontWeight: "800" as const,
+      color: colors.foreground,
+      paddingVertical: 14,
+      paddingLeft: 8,
+    },
     input: {
-      backgroundColor: colors.muted,
-      borderRadius: 12,
+      backgroundColor: colors.card,
+      borderRadius: 14,
       paddingHorizontal: 16,
       paddingVertical: 14,
       fontSize: 16,
       color: colors.foreground,
       marginBottom: 16,
+      borderWidth: 1.5,
+      borderColor: colors.border,
     },
     catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24 },
-    catChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card },
+    catChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 20,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      backgroundColor: colors.card,
+    },
     catChipActive: { borderColor: colors.primary, backgroundColor: colors.secondary },
     catText: { fontSize: 14, color: colors.mutedForeground, fontWeight: "500" as const },
-    catTextActive: { color: colors.primary, fontWeight: "600" as const },
+    catTextActive: { color: colors.primary, fontWeight: "700" as const },
     saveBtn: {
-      backgroundColor: colors.primary,
-      borderRadius: 14,
-      paddingVertical: 16,
+      borderRadius: 16,
+      paddingVertical: 17,
       alignItems: "center",
     },
     saveBtnText: { color: "#fff", fontSize: 17, fontWeight: "700" as const },
@@ -122,20 +184,38 @@ export default function AddTransactionModal({ visible, onClose }: Props) {
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"}>
           <Pressable>
             <View style={styles.sheet}>
-              <View style={styles.handle} />
-              <View style={styles.header}>
-                <Text style={styles.headerTitle}>New Transaction</Text>
-                <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-                  <Feather name="x" size={22} color={colors.mutedForeground} />
-                </TouchableOpacity>
-              </View>
-              <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+              <LinearGradient
+                colors={type === "income" ? ["#064E3B", "#065F46"] : ["#450A0A", "#7F1D1D"]}
+                style={styles.gradientHeader}
+              >
+                <View style={styles.handle} />
+                <View style={styles.headerRow}>
+                  <View>
+                    <Text style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", fontWeight: "500" as const, marginBottom: 2 }}>
+                      New Entry
+                    </Text>
+                    <Text style={styles.headerTitle}>Add Transaction</Text>
+                  </View>
+                  <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
+                    <Feather name="x" size={16} color="rgba(255,255,255,0.8)" />
+                  </TouchableOpacity>
+                </View>
                 <View style={styles.toggle}>
                   <TouchableOpacity
                     style={[styles.toggleBtn, type === "income" && styles.toggleActive]}
                     onPress={() => handleTypeChange("income")}
                   >
-                    <Text style={[styles.toggleText, { color: type === "income" ? "#22C55E" : colors.mutedForeground }]}>
+                    <Feather
+                      name="trending-up"
+                      size={14}
+                      color={type === "income" ? "#22C55E" : "rgba(255,255,255,0.6)"}
+                    />
+                    <Text
+                      style={[
+                        styles.toggleText,
+                        { color: type === "income" ? "#22C55E" : "rgba(255,255,255,0.6)" },
+                      ]}
+                    >
                       Income
                     </Text>
                   </TouchableOpacity>
@@ -143,12 +223,24 @@ export default function AddTransactionModal({ visible, onClose }: Props) {
                     style={[styles.toggleBtn, type === "expense" && styles.toggleActive]}
                     onPress={() => handleTypeChange("expense")}
                   >
-                    <Text style={[styles.toggleText, { color: type === "expense" ? "#EF4444" : colors.mutedForeground }]}>
+                    <Feather
+                      name="trending-down"
+                      size={14}
+                      color={type === "expense" ? "#EF4444" : "rgba(255,255,255,0.6)"}
+                    />
+                    <Text
+                      style={[
+                        styles.toggleText,
+                        { color: type === "expense" ? "#EF4444" : "rgba(255,255,255,0.6)" },
+                      ]}
+                    >
                       Expense
                     </Text>
                   </TouchableOpacity>
                 </View>
+              </LinearGradient>
 
+              <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
                 <Text style={styles.label}>Amount (HK$)</Text>
                 <View style={styles.amountRow}>
                   <Text style={styles.currencyLabel}>$</Text>
@@ -192,7 +284,15 @@ export default function AddTransactionModal({ visible, onClose }: Props) {
                   disabled={!amount || !description}
                   testID="save-transaction-btn"
                 >
-                  <Text style={styles.saveBtnText}>Save Transaction</Text>
+                  <LinearGradient
+                    colors={type === "income" ? ["#16A34A", "#22C55E"] : ["#DC2626", "#EF4444"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={[styles.saveBtn, { width: "100%" }]}
+                  >
+                    <Feather name="check" size={18} color="#fff" style={{ marginRight: 8 }} />
+                    <Text style={styles.saveBtnText}>Save Transaction</Text>
+                  </LinearGradient>
                 </TouchableOpacity>
               </ScrollView>
             </View>

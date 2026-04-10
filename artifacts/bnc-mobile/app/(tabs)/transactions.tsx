@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
   Alert,
@@ -62,50 +63,69 @@ export default function TransactionsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <View
+      <LinearGradient
+        colors={["#0F172A", "#1E293B"]}
         style={{
-          paddingTop: insets.top + 16 + webTopPad,
-          paddingHorizontal: 16,
-          paddingBottom: 12,
-          backgroundColor: colors.background,
+          paddingTop: insets.top + 20 + webTopPad,
+          paddingHorizontal: 20,
+          paddingBottom: 18,
         }}
       >
-        <Text style={{ fontSize: 22, fontWeight: "800" as const, color: colors.foreground, marginBottom: 14 }}>
-          Transactions
-        </Text>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <View>
+            <Text style={{ fontSize: 24, fontWeight: "800" as const, color: "#fff", letterSpacing: -0.5 }}>
+              Transactions
+            </Text>
+            <Text style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", marginTop: 2 }}>
+              {filtered.length} record{filtered.length !== 1 ? "s" : ""}
+            </Text>
+          </View>
+          <View
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              backgroundColor: "rgba(255,255,255,0.1)",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Feather name="list" size={18} color="rgba(255,255,255,0.8)" />
+          </View>
+        </View>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          {FILTER_OPTIONS.map((opt) => (
-            <TouchableOpacity
-              key={opt.value}
-              style={[
-                styles.filterChip,
-                {
-                  backgroundColor: filter === opt.value ? colors.primary : colors.card,
-                  borderColor: filter === opt.value ? colors.primary : colors.border,
-                },
-              ]}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setFilter(opt.value);
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: "600" as const,
-                  color: filter === opt.value ? "#fff" : colors.mutedForeground,
+          {FILTER_OPTIONS.map((opt) => {
+            const isActive = filter === opt.value;
+            const chipColor = opt.value === "income" ? "#22C55E" : opt.value === "expense" ? "#EF4444" : colors.primary;
+            return (
+              <TouchableOpacity
+                key={opt.value}
+                style={[
+                  styles.filterChip,
+                  {
+                    backgroundColor: isActive ? chipColor : "rgba(255,255,255,0.1)",
+                    borderColor: isActive ? chipColor : "rgba(255,255,255,0.2)",
+                  },
+                ]}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setFilter(opt.value);
                 }}
               >
-                {opt.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-          <View style={{ flex: 1 }} />
-          <Text style={{ fontSize: 13, color: colors.mutedForeground, alignSelf: "center" }}>
-            {filtered.length} records
-          </Text>
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: "600" as const,
+                    color: isActive ? "#fff" : "rgba(255,255,255,0.65)",
+                  }}
+                >
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
-      </View>
+      </LinearGradient>
 
       <FlatList
         data={filtered}
@@ -114,62 +134,100 @@ export default function TransactionsScreen() {
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingBottom: insets.bottom + 100 + webBottomPad,
-          paddingTop: 8,
+          paddingTop: 12,
         }}
-        renderItem={({ item: tx }) => (
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onLongPress={() => handleDelete(tx)}
-            style={[
-              styles.txCard,
-              {
-                backgroundColor: colors.card,
-                borderRadius: 14,
-                marginBottom: 10,
-              },
-            ]}
-          >
-            <View
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 12,
-                backgroundColor: tx.type === "income" ? "#22C55E18" : "#EF444418",
-                alignItems: "center",
-                justifyContent: "center",
-                marginRight: 12,
-              }}
+        renderItem={({ item: tx }) => {
+          const isIncome = tx.type === "income";
+          const accentColor = isIncome ? "#22C55E" : "#EF4444";
+          return (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onLongPress={() => handleDelete(tx)}
+              style={[
+                styles.txCard,
+                {
+                  backgroundColor: colors.card,
+                  borderRadius: 16,
+                  marginBottom: 10,
+                },
+              ]}
             >
-              <Feather
-                name={tx.type === "income" ? "arrow-down-left" : "arrow-up-right"}
-                size={20}
-                color={tx.type === "income" ? "#22C55E" : "#EF4444"}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 15, fontWeight: "600" as const, color: colors.foreground }} numberOfLines={1}>
-                {tx.description}
-              </Text>
-              <Text style={{ fontSize: 12, color: colors.mutedForeground, marginTop: 2 }}>
-                {tx.category} · {formatDate(tx.date)}
-              </Text>
-            </View>
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: "700" as const,
-                color: tx.type === "income" ? "#22C55E" : "#EF4444",
-              }}
-            >
-              {tx.type === "income" ? "+" : "-"}{formatHKD(tx.amount)}
-            </Text>
-          </TouchableOpacity>
-        )}
+              <View
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: 14,
+                  backgroundColor: accentColor + "15",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  marginRight: 12,
+                  borderWidth: 1,
+                  borderColor: accentColor + "25",
+                }}
+              >
+                <Feather
+                  name={isIncome ? "arrow-down-left" : "arrow-up-right"}
+                  size={20}
+                  color={accentColor}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 15, fontWeight: "600" as const, color: colors.foreground }} numberOfLines={1}>
+                  {tx.description}
+                </Text>
+                <Text style={{ fontSize: 12, color: colors.mutedForeground, marginTop: 3 }}>
+                  {tx.category} · {formatDate(tx.date)}
+                </Text>
+              </View>
+              <View style={{ alignItems: "flex-end", gap: 8 }}>
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontWeight: "700" as const,
+                    color: accentColor,
+                  }}
+                >
+                  {isIncome ? "+" : "-"}{formatHKD(tx.amount)}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => handleDelete(tx)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 8,
+                    backgroundColor: "#EF444412",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                  testID={`delete-btn-${tx.id}`}
+                >
+                  <Feather name="trash-2" size={13} color="#EF4444" />
+                </TouchableOpacity>
+              </View>
+            </TouchableOpacity>
+          );
+        }}
         ListEmptyComponent={
           <View style={{ alignItems: "center", paddingVertical: 64 }}>
-            <Feather name="file-text" size={40} color={colors.mutedForeground} />
-            <Text style={{ fontSize: 16, color: colors.mutedForeground, marginTop: 12, textAlign: "center" }}>
-              No transactions here.{"\n"}Tap + to add one.
+            <View
+              style={{
+                width: 72,
+                height: 72,
+                borderRadius: 24,
+                backgroundColor: colors.muted,
+                alignItems: "center",
+                justifyContent: "center",
+                marginBottom: 16,
+              }}
+            >
+              <Feather name="file-text" size={32} color={colors.mutedForeground} />
+            </View>
+            <Text style={{ fontSize: 17, fontWeight: "600" as const, color: colors.foreground, marginBottom: 6 }}>
+              No transactions yet
+            </Text>
+            <Text style={{ fontSize: 14, color: colors.mutedForeground, textAlign: "center" }}>
+              Tap + to add your first one.
             </Text>
           </View>
         }
@@ -187,10 +245,10 @@ export default function TransactionsScreen() {
           alignItems: "center",
           justifyContent: "center",
           shadowColor: colors.primary,
-          shadowOpacity: 0.4,
-          shadowRadius: 12,
-          shadowOffset: { width: 0, height: 4 },
-          elevation: 8,
+          shadowOpacity: 0.45,
+          shadowRadius: 14,
+          shadowOffset: { width: 0, height: 6 },
+          elevation: 10,
         }}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -218,9 +276,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 14,
     shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
   },
 });
