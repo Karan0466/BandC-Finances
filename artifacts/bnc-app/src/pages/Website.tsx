@@ -426,7 +426,13 @@ export default function Website() {
                     <Phone className="w-4 h-4" /> Call +852 9773 1440
                   </a>
                 </div>
-                <p className="text-slate-500 text-xs text-center">Mon – Sat &nbsp;·&nbsp; 9:00am – 6:00pm</p>
+                <div className="flex items-center justify-center gap-2">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
+                  </span>
+                  <span className="text-slate-400 text-xs">Available&nbsp;<span className="text-green-400 font-bold tracking-wide">24/7</span>&nbsp;—&nbsp;any hour, any day</span>
+                </div>
               </div>
             </div>
           </div>
@@ -463,7 +469,11 @@ export default function Website() {
               <ul className="space-y-2.5 text-sm">
                 <li><a href="https://wa.me/85297731440" className="text-slate-500 hover:text-orange-400 transition-colors">WhatsApp: +852 9773 1440</a></li>
                 <li><a href="mailto:Balasidhu9@gmail.com" className="text-slate-500 hover:text-orange-400 transition-colors">Balasidhu9@gmail.com</a></li>
-                <li className="text-slate-600">Mon–Sat, 9am–6pm</li>
+                <li className="text-slate-500 flex items-center gap-1.5">
+                  <span className="font-bold text-orange-500">24</span>hrs ·&nbsp;
+                  <span className="font-bold text-orange-500">7</span>days ·&nbsp;
+                  <span className="font-bold text-orange-500">365</span>days
+                </li>
                 <li className="text-slate-600">HK Island · Kowloon · NT</li>
               </ul>
             </div>
