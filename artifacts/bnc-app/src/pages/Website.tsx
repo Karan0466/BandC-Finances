@@ -17,7 +17,7 @@ interface ServiceConfig {
 }
 
 const SERVICES: Record<ServiceKey, ServiceConfig> = {
-  painting:    { name: 'Interior Painting',    nameZh: '油漆工程', icon: <PaintRoller className="w-6 h-6" />, pricePerSqFt: { low: 28.75, high: 28.75 },  tip: 'Includes primer, 2 finish coats, masking & drop sheets.', accentFrom: 'from-orange-500', accentTo: 'to-amber-400', badge: 'HK$2,300 / 80 sq ft' },
+  painting:    { name: 'Interior Painting',    nameZh: '油漆工程', icon: <PaintRoller className="w-6 h-6" />, pricePerSqFt: { low: 28.75, high: 32.5 },  tip: 'Includes primer, 2 finish coats, masking & drop sheets.', accentFrom: 'from-orange-500', accentTo: 'to-amber-400', badge: 'HK$2,300–2,600 / 80 sq ft' },
   floor:       { name: 'Floor Polishing',      nameZh: '地板拋光', icon: <span className="font-bold text-xl leading-none">木</span>, pricePerSqFt: { low: 18, high: 32 }, tip: 'Dust-free sanding, 2 coats sealant, buffing.', accentFrom: 'from-amber-500', accentTo: 'to-yellow-400', badge: 'HK$18–32 / sq ft' },
   renovation:  { name: 'Renovation',           nameZh: '裝修工程', icon: <Hammer className="w-6 h-6" />,      pricePerSqFt: { low: 80, high: 180 }, tip: 'Full reno including materials, labour & management.', accentFrom: 'from-blue-600',   accentTo: 'to-sky-400',   badge: 'HK$80–180 / sq ft' },
   repair:      { name: 'Repair & Maintenance', nameZh: '維修保養', icon: <Wrench className="w-6 h-6" />,      pricePerSqFt: { low: 8,  high: 15  }, tip: 'Estimate only — many repairs are priced by job.',  accentFrom: 'from-slate-600',  accentTo: 'to-slate-400',  badge: 'HK$8–15 / sq ft' },
