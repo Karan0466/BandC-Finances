@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import AddTransactionModal from "@/components/AddTransactionModal";
+import ConfirmModal from "@/components/ConfirmModal";
 import MoreMenu, { MenuItem } from "@/components/MoreMenu";
 import { Transaction, useTransactions } from "@/context/TransactionContext";
 import { useColors } from "@/hooks/useColors";
@@ -47,6 +48,9 @@ export default function TransactionsScreen() {
   const [showMenu, setShowMenu] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
 
+  const [confirmDelete, setConfirmDelete] = useState<Transaction | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+
   const webTopPad = Platform.OS === "web" ? 67 : 0;
   const webBottomPad = Platform.OS === "web" ? 34 : 0;
 
@@ -58,12 +62,9 @@ export default function TransactionsScreen() {
   const filtered = transactions
     .filter((t) => {
       if (filter !== "all" && t.type !== filter) return false;
-      if (dateRange === "thisMonth") {
-        return new Date(t.date) >= thisMonthStart;
-      }
-      if (dateRange === "lastMonth") {
+      if (dateRange === "thisMonth") return new Date(t.date) >= thisMonthStart;
+      if (dateRange === "lastMonth")
         return new Date(t.date) >= lastMonthStart && new Date(t.date) <= lastMonthEnd;
-      }
       return true;
     })
     .filter((t) => {
@@ -72,25 +73,9 @@ export default function TransactionsScreen() {
       return t.description.toLowerCase().includes(q) || t.category.toLowerCase().includes(q);
     })
     .slice()
-    .sort((a, b) => {
-      if (sort === "amount") return b.amount - a.amount;
-      return new Date(b.date).getTime() - new Date(a.date).getTime();
-    });
-
-  const handleDelete = (tx: Transaction) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    Alert.alert("Delete Transaction", `Remove "${tx.description}"?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-          deleteTransaction(tx.id);
-        },
-      },
-    ]);
-  };
+    .sort((a, b) =>
+      sort === "amount" ? b.amount - a.amount : new Date(b.date).getTime() - new Date(a.date).getTime()
+    );
 
   const handleEdit = (tx: Transaction) => {
     setEditingTx(tx);
@@ -134,10 +119,7 @@ export default function TransactionsScreen() {
     {
       label: "Add Transaction",
       icon: "plus-circle",
-      onPress: () => {
-        setEditingTx(null);
-        setShowModal(true);
-      },
+      onPress: () => { setEditingTx(null); setShowModal(true); },
     },
     {
       label: sort === "date" ? "Sort by Amount" : "Sort by Date",
@@ -153,19 +135,7 @@ export default function TransactionsScreen() {
       label: "Clear All Transactions",
       icon: "trash-2",
       destructive: true,
-      onPress: () => {
-        Alert.alert("Clear All Transactions", "This will permanently delete all transactions. Are you sure?", [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Clear All",
-            style: "destructive",
-            onPress: () => {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-              clearAll();
-            },
-          },
-        ]);
-      },
+      onPress: () => setConfirmClear(true),
     },
   ];
 
@@ -186,20 +156,14 @@ export default function TransactionsScreen() {
           </View>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <TouchableOpacity
-              onPress={() => {
-                Haptics.selectionAsync();
-                setShowSearch((v) => !v);
-              }}
+              onPress={() => { Haptics.selectionAsync(); setShowSearch((v) => !v); }}
               style={styles.headerBtn}
               testID="search-btn"
             >
               <Feather name={showSearch ? "x" : "search"} size={18} color="#fff" />
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => {
-                Haptics.selectionAsync();
-                setShowMenu(true);
-              }}
+              onPress={() => { Haptics.selectionAsync(); setShowMenu(true); }}
               style={styles.headerBtn}
               testID="more-menu-btn-tx"
             >
@@ -228,7 +192,7 @@ export default function TransactionsScreen() {
           </View>
         )}
 
-        <View style={{ flexDirection: "row", gap: 6, marginBottom: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 4 }}>
           {FILTER_OPTIONS.map((opt) => {
             const isActive = filter === opt.value;
             const chipColor = opt.value === "income" ? "#22C55E" : opt.value === "expense" ? "#EF4444" : colors.primary;
@@ -275,12 +239,7 @@ export default function TransactionsScreen() {
           const isIncome = tx.type === "income";
           const accentColor = isIncome ? "#22C55E" : "#EF4444";
           return (
-            <View
-              style={[
-                styles.txCard,
-                { backgroundColor: colors.card, borderRadius: 16, marginBottom: 10 },
-              ]}
-            >
+            <View style={[styles.txCard, { backgroundColor: colors.card, borderRadius: 16, marginBottom: 10 }]}>
               <View
                 style={{
                   width: 46, height: 46, borderRadius: 14,
@@ -316,7 +275,10 @@ export default function TransactionsScreen() {
                     <Feather name="edit-2" size={13} color={colors.primary} />
                   </TouchableOpacity>
                   <TouchableOpacity
-                    onPress={() => handleDelete(tx)}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                      setConfirmDelete(tx);
+                    }}
                     hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
                     style={[styles.actionBtn, { backgroundColor: "#EF444415", borderColor: "#EF444425" }]}
                     testID={`delete-btn-${tx.id}`}
@@ -369,12 +331,43 @@ export default function TransactionsScreen() {
         onClose={() => { setShowModal(false); setEditingTx(null); }}
         editingTransaction={editingTx}
       />
+
       <MoreMenu
         visible={showMenu}
         onClose={() => setShowMenu(false)}
         items={menuItems}
         anchorRight={16}
         anchorTop={menuAnchorTop}
+      />
+
+      <ConfirmModal
+        visible={confirmDelete !== null}
+        title="Delete Transaction"
+        message={`Remove "${confirmDelete?.description}"? This cannot be undone.`}
+        confirmLabel="Delete"
+        destructive
+        onConfirm={() => {
+          if (confirmDelete) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            deleteTransaction(confirmDelete.id);
+          }
+          setConfirmDelete(null);
+        }}
+        onCancel={() => setConfirmDelete(null)}
+      />
+
+      <ConfirmModal
+        visible={confirmClear}
+        title="Clear All Transactions"
+        message="This will permanently delete every transaction. This cannot be undone."
+        confirmLabel="Clear All"
+        destructive
+        onConfirm={() => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+          clearAll();
+          setConfirmClear(false);
+        }}
+        onCancel={() => setConfirmClear(false)}
       />
     </View>
   );
@@ -387,33 +380,19 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   searchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    marginBottom: 10,
-    borderWidth: 1,
+    flexDirection: "row", alignItems: "center",
+    borderRadius: 12, paddingHorizontal: 12,
+    marginBottom: 10, borderWidth: 1,
   },
-  chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1.5,
-  },
+  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, borderWidth: 1.5 },
   txCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
+    flexDirection: "row", alignItems: "center", padding: 14,
+    shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 }, elevation: 3,
   },
   actionBtn: {
     width: 30, height: 30, borderRadius: 8,
-    backgroundColor: "#EA580C15",
-    borderWidth: 1, borderColor: "#EA580C25",
+    backgroundColor: "#EA580C15", borderWidth: 1, borderColor: "#EA580C25",
     alignItems: "center", justifyContent: "center",
   },
 });

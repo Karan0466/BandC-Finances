@@ -3,7 +3,6 @@ import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
-  Alert,
   Platform,
   ScrollView,
   StyleSheet,
@@ -14,6 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import AddTransactionModal from "@/components/AddTransactionModal";
+import ConfirmModal from "@/components/ConfirmModal";
 import MoreMenu, { MenuItem } from "@/components/MoreMenu";
 import { useTransactions } from "@/context/TransactionContext";
 import { useColors } from "@/hooks/useColors";
@@ -94,6 +94,7 @@ export default function OverviewScreen() {
   const { transactions, totalIncome, totalExpenses, netProfit, clearAll } = useTransactions();
   const [showModal, setShowModal] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const recentTxs = transactions.slice(0, 8);
 
@@ -134,23 +135,7 @@ export default function OverviewScreen() {
       label: "Clear All Data",
       icon: "trash-2",
       destructive: true,
-      onPress: () => {
-        Alert.alert(
-          "Clear All Data",
-          "This will permanently delete all transactions. Are you sure?",
-          [
-            { text: "Cancel", style: "cancel" },
-            {
-              text: "Clear All",
-              style: "destructive",
-              onPress: () => {
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-                clearAll();
-              },
-            },
-          ]
-        );
-      },
+      onPress: () => setConfirmClear(true),
     },
   ];
 
@@ -349,6 +334,19 @@ export default function OverviewScreen() {
         items={menuItems}
         anchorRight={16}
         anchorTop={menuAnchorTop}
+      />
+      <ConfirmModal
+        visible={confirmClear}
+        title="Clear All Data"
+        message="This will permanently delete all transactions. This cannot be undone."
+        confirmLabel="Clear All"
+        destructive
+        onConfirm={() => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+          clearAll();
+          setConfirmClear(false);
+        }}
+        onCancel={() => setConfirmClear(false)}
       />
     </View>
   );
