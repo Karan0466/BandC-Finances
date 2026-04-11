@@ -16,6 +16,7 @@ interface TransactionContextValue {
   transactions: Transaction[];
   addTransaction: (tx: Omit<Transaction, "id" | "date">) => void;
   deleteTransaction: (id: string) => void;
+  clearAll: () => void;
   totalIncome: number;
   totalExpenses: number;
   netProfit: number;
@@ -65,6 +66,11 @@ export function TransactionProvider({ children }: { children: React.ReactNode })
     [persist]
   );
 
+  const clearAll = useCallback(() => {
+    setTransactions([]);
+    persist([]);
+  }, [persist]);
+
   const totalIncome = transactions
     .filter((t) => t.type === "income")
     .reduce((s, t) => s + t.amount, 0);
@@ -81,6 +87,7 @@ export function TransactionProvider({ children }: { children: React.ReactNode })
         transactions,
         addTransaction,
         deleteTransaction,
+        clearAll,
         totalIncome,
         totalExpenses,
         netProfit,

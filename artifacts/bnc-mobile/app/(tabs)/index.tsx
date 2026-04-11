@@ -3,8 +3,8 @@ import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
+  Alert,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import AddTransactionModal from "@/components/AddTransactionModal";
+import MoreMenu, { MenuItem } from "@/components/MoreMenu";
 import { useTransactions } from "@/context/TransactionContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -26,13 +27,11 @@ function KPICard({
   value,
   color,
   icon,
-  gradientStart,
 }: {
   label: string;
   value: string;
   color: string;
   icon: keyof typeof Feather.glyphMap;
-  gradientStart?: string;
 }) {
   const colors = useColors();
   return (
@@ -55,7 +54,7 @@ function KPICard({
             width: 38,
             height: 38,
             borderRadius: 12,
-            backgroundColor: (gradientStart ?? color) + "20",
+            backgroundColor: color + "20",
             alignItems: "center",
             justifyContent: "center",
             marginBottom: 12,
@@ -63,18 +62,13 @@ function KPICard({
         >
           <Feather name={icon} size={18} color={color} />
         </View>
-        <Text style={{ fontSize: 21, fontWeight: "800" as const, color: color, marginBottom: 3, letterSpacing: -0.3 }}>
+        <Text style={{ fontSize: 21, fontWeight: "800" as const, color, marginBottom: 3, letterSpacing: -0.3 }}>
           {value}
         </Text>
         <Text style={{ fontSize: 12, color: colors.mutedForeground, fontWeight: "500" as const }}>{label}</Text>
       </View>
-      <View
-        style={{
-          height: 3,
-          backgroundColor: (gradientStart ?? color) + "40",
-        }}
-      >
-        <View style={{ width: "60%", height: 3, backgroundColor: gradientStart ?? color, borderRadius: 2 }} />
+      <View style={{ height: 3, backgroundColor: color + "30" }}>
+        <View style={{ width: "60%", height: 3, backgroundColor: color, borderRadius: 2 }} />
       </View>
     </View>
   );
@@ -86,28 +80,10 @@ function MiniBar({ month, income, expense, max }: { month: string; income: numbe
   return (
     <View style={{ alignItems: "center", flex: 1 }}>
       <View style={{ flexDirection: "row", alignItems: "flex-end", height: 64, gap: 3 }}>
-        <View
-          style={{
-            width: 9,
-            height: Math.max(4, (income / barMax) * 64),
-            backgroundColor: "#22C55E",
-            borderRadius: 4,
-            opacity: 0.9,
-          }}
-        />
-        <View
-          style={{
-            width: 9,
-            height: Math.max(4, (expense / barMax) * 64),
-            backgroundColor: "#EF4444",
-            borderRadius: 4,
-            opacity: 0.9,
-          }}
-        />
+        <View style={{ width: 9, height: Math.max(4, (income / barMax) * 64), backgroundColor: "#22C55E", borderRadius: 4, opacity: 0.9 }} />
+        <View style={{ width: 9, height: Math.max(4, (expense / barMax) * 64), backgroundColor: "#EF4444", borderRadius: 4, opacity: 0.9 }} />
       </View>
-      <Text style={{ fontSize: 9, color: colors.mutedForeground, marginTop: 5, fontWeight: "500" as const }}>
-        {month}
-      </Text>
+      <Text style={{ fontSize: 9, color: colors.mutedForeground, marginTop: 5, fontWeight: "500" as const }}>{month}</Text>
     </View>
   );
 }
@@ -115,8 +91,9 @@ function MiniBar({ month, income, expense, max }: { month: string; income: numbe
 export default function OverviewScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { transactions, totalIncome, totalExpenses, netProfit } = useTransactions();
+  const { transactions, totalIncome, totalExpenses, netProfit, clearAll } = useTransactions();
   const [showModal, setShowModal] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
 
   const recentTxs = transactions.slice(0, 8);
 
@@ -140,18 +117,47 @@ export default function OverviewScreen() {
   }, [transactions]);
 
   const maxBar = Math.max(...monthlyData.map((m) => Math.max(m.income, m.expense)), 1);
-
   const margin = totalIncome > 0 ? Math.round((netProfit / totalIncome) * 100) : 0;
 
   const webTopPad = Platform.OS === "web" ? 67 : 0;
   const webBottomPad = Platform.OS === "web" ? 34 : 0;
 
+  const menuAnchorTop = insets.top + 60 + webTopPad;
+
+  const menuItems: MenuItem[] = [
+    {
+      label: "Add Transaction",
+      icon: "plus-circle",
+      onPress: () => setShowModal(true),
+    },
+    {
+      label: "Clear All Data",
+      icon: "trash-2",
+      destructive: true,
+      onPress: () => {
+        Alert.alert(
+          "Clear All Data",
+          "This will permanently delete all transactions. Are you sure?",
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Clear All",
+              style: "destructive",
+              onPress: () => {
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                clearAll();
+              },
+            },
+          ]
+        );
+      },
+    },
+  ];
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
-        contentContainerStyle={{
-          paddingBottom: insets.bottom + 100 + webBottomPad,
-        }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 100 + webBottomPad }}
         showsVerticalScrollIndicator={false}
       >
         <LinearGradient
@@ -171,50 +177,39 @@ export default function OverviewScreen() {
                 Dashboard
               </Text>
             </View>
-            <View
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowMenu(true);
+              }}
               style={{
                 width: 44,
                 height: 44,
                 borderRadius: 22,
-                backgroundColor: colors.primary,
+                backgroundColor: "rgba(255,255,255,0.12)",
                 alignItems: "center",
                 justifyContent: "center",
-                shadowColor: colors.primary,
-                shadowOpacity: 0.5,
-                shadowRadius: 10,
-                shadowOffset: { width: 0, height: 4 },
               }}
+              testID="more-menu-btn"
             >
-              <Text style={{ color: "#fff", fontWeight: "800" as const, fontSize: 18 }}>B</Text>
-            </View>
+              <Feather name="more-vertical" size={22} color="#fff" />
+            </TouchableOpacity>
           </View>
         </LinearGradient>
 
         <View style={{ paddingHorizontal: 16, marginTop: -12 }}>
           <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
-            <KPICard label="Revenue" value={formatHKD(totalIncome)} color="#22C55E" icon="trending-up" gradientStart="#22C55E" />
-            <KPICard label="Expenses" value={formatHKD(totalExpenses)} color="#EF4444" icon="trending-down" gradientStart="#EF4444" />
+            <KPICard label="Revenue" value={formatHKD(totalIncome)} color="#22C55E" icon="trending-up" />
+            <KPICard label="Expenses" value={formatHKD(totalExpenses)} color="#EF4444" icon="trending-down" />
           </View>
           <View style={{ flexDirection: "row", gap: 10, marginBottom: 20 }}>
-            <KPICard label="Net Profit" value={formatHKD(netProfit)} color={colors.primary} icon="dollar-sign" gradientStart={colors.primary} />
-            <KPICard label="Margin" value={`${margin}%`} color="#8B5CF6" icon="percent" gradientStart="#8B5CF6" />
+            <KPICard label="Net Profit" value={formatHKD(netProfit)} color={colors.primary} icon="dollar-sign" />
+            <KPICard label="Margin" value={`${margin}%`} color="#8B5CF6" icon="percent" />
           </View>
 
-          <View
-            style={[
-              styles.card,
-              {
-                backgroundColor: colors.card,
-                borderRadius: 18,
-                padding: 18,
-                marginBottom: 20,
-              },
-            ]}
-          >
+          <View style={[styles.card, { backgroundColor: colors.card, borderRadius: 18, padding: 18, marginBottom: 20 }]}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-              <Text style={{ fontSize: 15, fontWeight: "700" as const, color: colors.foreground }}>
-                Monthly Overview
-              </Text>
+              <Text style={{ fontSize: 15, fontWeight: "700" as const, color: colors.foreground }}>Monthly Overview</Text>
               <View style={{ flexDirection: "row", gap: 12 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                   <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: "#22C55E" }} />
@@ -234,21 +229,9 @@ export default function OverviewScreen() {
           </View>
 
           {recentTxs.length > 0 && (
-            <View
-              style={[
-                styles.card,
-                {
-                  backgroundColor: colors.card,
-                  borderRadius: 18,
-                  padding: 18,
-                  marginBottom: 20,
-                },
-              ]}
-            >
+            <View style={[styles.card, { backgroundColor: colors.card, borderRadius: 18, padding: 18, marginBottom: 20 }]}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-                <Text style={{ fontSize: 15, fontWeight: "700" as const, color: colors.foreground }}>
-                  Recent Activity
-                </Text>
+                <Text style={{ fontSize: 15, fontWeight: "700" as const, color: colors.foreground }}>Recent Activity</Text>
                 <Text style={{ fontSize: 12, color: colors.primary, fontWeight: "600" as const }}>
                   {recentTxs.length} entries
                 </Text>
@@ -286,10 +269,7 @@ export default function OverviewScreen() {
                       />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text
-                        style={{ fontSize: 14, fontWeight: "600" as const, color: colors.foreground }}
-                        numberOfLines={1}
-                      >
+                      <Text style={{ fontSize: 14, fontWeight: "600" as const, color: colors.foreground }} numberOfLines={1}>
                         {tx.description}
                       </Text>
                       <Text style={{ fontSize: 11, color: colors.mutedForeground, marginTop: 1 }}>{tx.category}</Text>
@@ -303,8 +283,7 @@ export default function OverviewScreen() {
                       marginLeft: 8,
                     }}
                   >
-                    {tx.type === "income" ? "+" : "-"}
-                    {formatHKD(tx.amount)}
+                    {tx.type === "income" ? "+" : "-"}{formatHKD(tx.amount)}
                   </Text>
                 </View>
               ))}
@@ -364,6 +343,13 @@ export default function OverviewScreen() {
       </TouchableOpacity>
 
       <AddTransactionModal visible={showModal} onClose={() => setShowModal(false)} />
+      <MoreMenu
+        visible={showMenu}
+        onClose={() => setShowMenu(false)}
+        items={menuItems}
+        anchorRight={16}
+        anchorTop={menuAnchorTop}
+      />
     </View>
   );
 }

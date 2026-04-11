@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import AddTransactionModal from "@/components/AddTransactionModal";
+import MoreMenu, { MenuItem } from "@/components/MoreMenu";
 import { Transaction, useTransactions } from "@/context/TransactionContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -27,18 +28,26 @@ function formatDate(iso: string) {
 }
 
 type FilterType = "all" | "income" | "expense";
+type SortType = "date" | "amount";
 
 export default function TransactionsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { transactions, deleteTransaction } = useTransactions();
+  const { transactions, deleteTransaction, clearAll } = useTransactions();
   const [filter, setFilter] = useState<FilterType>("all");
+  const [sort, setSort] = useState<SortType>("date");
   const [showModal, setShowModal] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
 
   const webTopPad = Platform.OS === "web" ? 67 : 0;
   const webBottomPad = Platform.OS === "web" ? 34 : 0;
 
-  const filtered = filter === "all" ? transactions : transactions.filter((t) => t.type === filter);
+  const filtered = (filter === "all" ? transactions : transactions.filter((t) => t.type === filter))
+    .slice()
+    .sort((a, b) => {
+      if (sort === "amount") return b.amount - a.amount;
+      return new Date(b.date).getTime() - new Date(a.date).getTime();
+    });
 
   const handleDelete = (tx: Transaction) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
@@ -61,6 +70,43 @@ export default function TransactionsScreen() {
     { label: "Expense", value: "expense" },
   ];
 
+  const menuAnchorTop = insets.top + 70 + webTopPad;
+
+  const menuItems: MenuItem[] = [
+    {
+      label: "Add Transaction",
+      icon: "plus-circle",
+      onPress: () => setShowModal(true),
+    },
+    {
+      label: sort === "date" ? "Sort by Amount" : "Sort by Date",
+      icon: "sliders",
+      onPress: () => setSort((s) => (s === "date" ? "amount" : "date")),
+    },
+    {
+      label: "Clear All Transactions",
+      icon: "trash-2",
+      destructive: true,
+      onPress: () => {
+        Alert.alert(
+          "Clear All Transactions",
+          "This will permanently delete all transactions. Are you sure?",
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Clear All",
+              style: "destructive",
+              onPress: () => {
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                clearAll();
+              },
+            },
+          ]
+        );
+      },
+    },
+  ];
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <LinearGradient
@@ -77,21 +123,26 @@ export default function TransactionsScreen() {
               Transactions
             </Text>
             <Text style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", marginTop: 2 }}>
-              {filtered.length} record{filtered.length !== 1 ? "s" : ""}
+              {filtered.length} record{filtered.length !== 1 ? "s" : ""} · sorted by {sort}
             </Text>
           </View>
-          <View
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.selectionAsync();
+              setShowMenu(true);
+            }}
             style={{
               width: 40,
               height: 40,
               borderRadius: 20,
-              backgroundColor: "rgba(255,255,255,0.1)",
+              backgroundColor: "rgba(255,255,255,0.12)",
               alignItems: "center",
               justifyContent: "center",
             }}
+            testID="more-menu-btn-tx"
           >
-            <Feather name="list" size={18} color="rgba(255,255,255,0.8)" />
-          </View>
+            <Feather name="more-vertical" size={20} color="#fff" />
+          </TouchableOpacity>
         </View>
         <View style={{ flexDirection: "row", gap: 8 }}>
           {FILTER_OPTIONS.map((opt) => {
@@ -112,13 +163,7 @@ export default function TransactionsScreen() {
                   setFilter(opt.value);
                 }}
               >
-                <Text
-                  style={{
-                    fontSize: 13,
-                    fontWeight: "600" as const,
-                    color: isActive ? "#fff" : "rgba(255,255,255,0.65)",
-                  }}
-                >
+                <Text style={{ fontSize: 13, fontWeight: "600" as const, color: isActive ? "#fff" : "rgba(255,255,255,0.65)" }}>
                   {opt.label}
                 </Text>
               </TouchableOpacity>
@@ -140,9 +185,7 @@ export default function TransactionsScreen() {
           const isIncome = tx.type === "income";
           const accentColor = isIncome ? "#22C55E" : "#EF4444";
           return (
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onLongPress={() => handleDelete(tx)}
+            <View
               style={[
                 styles.txCard,
                 {
@@ -165,11 +208,7 @@ export default function TransactionsScreen() {
                   borderColor: accentColor + "25",
                 }}
               >
-                <Feather
-                  name={isIncome ? "arrow-down-left" : "arrow-up-right"}
-                  size={20}
-                  color={accentColor}
-                />
+                <Feather name={isIncome ? "arrow-down-left" : "arrow-up-right"} size={20} color={accentColor} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 15, fontWeight: "600" as const, color: colors.foreground }} numberOfLines={1}>
@@ -179,33 +218,29 @@ export default function TransactionsScreen() {
                   {tx.category} · {formatDate(tx.date)}
                 </Text>
               </View>
-              <View style={{ alignItems: "flex-end", gap: 8 }}>
-                <Text
-                  style={{
-                    fontSize: 15,
-                    fontWeight: "700" as const,
-                    color: accentColor,
-                  }}
-                >
+              <View style={{ alignItems: "flex-end", gap: 6 }}>
+                <Text style={{ fontSize: 15, fontWeight: "700" as const, color: accentColor }}>
                   {isIncome ? "+" : "-"}{formatHKD(tx.amount)}
                 </Text>
                 <TouchableOpacity
                   onPress={() => handleDelete(tx)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   style={{
-                    width: 28,
-                    height: 28,
+                    width: 30,
+                    height: 30,
                     borderRadius: 8,
-                    backgroundColor: "#EF444412",
+                    backgroundColor: "#EF444415",
                     alignItems: "center",
                     justifyContent: "center",
+                    borderWidth: 1,
+                    borderColor: "#EF444425",
                   }}
                   testID={`delete-btn-${tx.id}`}
                 >
-                  <Feather name="trash-2" size={13} color="#EF4444" />
+                  <Feather name="trash-2" size={14} color="#EF4444" />
                 </TouchableOpacity>
               </View>
-            </TouchableOpacity>
+            </View>
           );
         }}
         ListEmptyComponent={
@@ -260,6 +295,13 @@ export default function TransactionsScreen() {
       </TouchableOpacity>
 
       <AddTransactionModal visible={showModal} onClose={() => setShowModal(false)} />
+      <MoreMenu
+        visible={showMenu}
+        onClose={() => setShowMenu(false)}
+        items={menuItems}
+        anchorRight={16}
+        anchorTop={menuAnchorTop}
+      />
     </View>
   );
 }
