@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useTransactions } from "@/context/TransactionContext";
+import { Transaction, useTransactions } from "@/context/TransactionContext";
 import { useColors } from "@/hooks/useColors";
 
 const INCOME_CATEGORIES = ["Painting", "Flooring", "Renovation", "Repair", "Other"];
@@ -25,38 +25,59 @@ const EXPENSE_CATEGORIES = ["Materials", "Tools", "Transport", "Labour", "Other"
 interface Props {
   visible: boolean;
   onClose: () => void;
+  editingTransaction?: Transaction | null;
 }
 
-export default function AddTransactionModal({ visible, onClose }: Props) {
+export default function AddTransactionModal({ visible, onClose, editingTransaction }: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { addTransaction } = useTransactions();
+  const { addTransaction, updateTransaction } = useTransactions();
+
+  const isEditing = !!editingTransaction;
 
   const [type, setType] = useState<"income" | "expense">("income");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("Other");
 
-  const categories = type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  useEffect(() => {
+    if (editingTransaction) {
+      setType(editingTransaction.type);
+      setAmount(editingTransaction.amount.toString());
+      setDescription(editingTransaction.description);
+      setCategory(editingTransaction.category);
+    } else {
+      setType("income");
+      setAmount("");
+      setDescription("");
+      setCategory("Other");
+    }
+  }, [editingTransaction, visible]);
 
+  const categories = type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
   const isValid = amount.trim().length > 0 && parseFloat(amount) > 0 && description.trim().length > 0;
 
   const handleSave = () => {
     if (!isValid) return;
     const parsed = parseFloat(amount);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    addTransaction({ type, amount: parsed, description: description.trim(), category });
-    setAmount("");
-    setDescription("");
-    setCategory("Other");
-    setType("income");
+    if (isEditing && editingTransaction) {
+      updateTransaction(editingTransaction.id, {
+        type,
+        amount: parsed,
+        description: description.trim(),
+        category,
+      });
+    } else {
+      addTransaction({ type, amount: parsed, description: description.trim(), category });
+    }
     onClose();
   };
 
   const handleTypeChange = (t: "income" | "expense") => {
     Haptics.selectionAsync();
     setType(t);
-    setCategory("Other");
+    if (!editingTransaction) setCategory("Other");
   };
 
   const headerColors: [string, string] =
@@ -74,8 +95,8 @@ export default function AddTransactionModal({ visible, onClose }: Props) {
                 <View style={styles.handle} />
                 <View style={styles.headerRow}>
                   <View>
-                    <Text style={styles.headerSubtitle}>New Entry</Text>
-                    <Text style={styles.headerTitle}>Add Transaction</Text>
+                    <Text style={styles.headerSubtitle}>{isEditing ? "Editing Entry" : "New Entry"}</Text>
+                    <Text style={styles.headerTitle}>{isEditing ? "Edit Transaction" : "Add Transaction"}</Text>
                   </View>
                   <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
                     <Feather name="x" size={16} color="rgba(255,255,255,0.8)" />
@@ -104,11 +125,7 @@ export default function AddTransactionModal({ visible, onClose }: Props) {
                 </View>
               </LinearGradient>
 
-              <ScrollView
-                style={styles.body}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-              >
+              <ScrollView style={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <Text style={[styles.label, { color: colors.mutedForeground }]}>Amount (HK$)</Text>
                 <View style={[styles.amountRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <Text style={[styles.currencyLabel, { color: colors.mutedForeground }]}>$</Text>
@@ -174,8 +191,8 @@ export default function AddTransactionModal({ visible, onClose }: Props) {
                     end={{ x: 1, y: 0 }}
                     style={styles.saveBtn}
                   >
-                    <Feather name="check" size={18} color="#fff" />
-                    <Text style={styles.saveBtnText}>Save Transaction</Text>
+                    <Feather name={isEditing ? "save" : "check"} size={18} color="#fff" />
+                    <Text style={styles.saveBtnText}>{isEditing ? "Save Changes" : "Save Transaction"}</Text>
                   </LinearGradient>
                 </TouchableOpacity>
 
@@ -206,98 +223,34 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 0,
   },
-  gradientHeader: {
-    paddingHorizontal: 20,
-    paddingTop: 6,
-    paddingBottom: 20,
-  },
-  headerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
-  },
+  gradientHeader: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 20 },
+  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
   headerSubtitle: { fontSize: 12, color: "rgba(255,255,255,0.5)", fontWeight: "500" as const, marginBottom: 2 },
   headerTitle: { fontSize: 20, fontWeight: "800" as const, color: "#fff", letterSpacing: -0.3 },
   closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 32, height: 32, borderRadius: 16,
     backgroundColor: "rgba(255,255,255,0.15)",
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center", justifyContent: "center",
   },
-  toggle: {
-    flexDirection: "row",
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderRadius: 14,
-    padding: 4,
-  },
+  toggle: { flexDirection: "row", backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 14, padding: 4 },
   toggleBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderRadius: 11,
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 6,
+    flex: 1, paddingVertical: 10, alignItems: "center", borderRadius: 11,
+    flexDirection: "row", justifyContent: "center", gap: 6,
   },
   toggleActive: {
     backgroundColor: "rgba(255,255,255,0.95)",
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
+    shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3,
   },
   toggleText: { fontSize: 14, fontWeight: "700" as const },
   body: { paddingHorizontal: 20, paddingTop: 20 },
-  label: {
-    fontSize: 11,
-    fontWeight: "700" as const,
-    marginBottom: 8,
-    textTransform: "uppercase" as const,
-    letterSpacing: 0.8,
-  },
-  amountRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    marginBottom: 16,
-    borderWidth: 1.5,
-  },
+  label: { fontSize: 11, fontWeight: "700" as const, marginBottom: 8, textTransform: "uppercase" as const, letterSpacing: 0.8 },
+  amountRow: { flexDirection: "row", alignItems: "center", borderRadius: 14, paddingHorizontal: 16, marginBottom: 16, borderWidth: 1.5 },
   currencyLabel: { fontSize: 24, fontWeight: "700" as const },
-  amountInput: {
-    flex: 1,
-    fontSize: 30,
-    fontWeight: "800" as const,
-    paddingVertical: 14,
-    paddingLeft: 8,
-  },
-  input: {
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    marginBottom: 16,
-    borderWidth: 1.5,
-  },
+  amountInput: { flex: 1, fontSize: 30, fontWeight: "800" as const, paddingVertical: 14, paddingLeft: 8 },
+  input: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16, marginBottom: 16, borderWidth: 1.5 },
   catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24 },
-  catChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1.5,
-  },
+  catChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5 },
   catText: { fontSize: 14, fontWeight: "500" as const },
-  saveBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 17,
-    borderRadius: 16,
-  },
+  saveBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 17, borderRadius: 16 },
   saveBtnText: { color: "#fff", fontSize: 17, fontWeight: "700" as const },
 });

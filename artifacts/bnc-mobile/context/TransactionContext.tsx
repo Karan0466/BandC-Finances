@@ -15,6 +15,7 @@ export interface Transaction {
 interface TransactionContextValue {
   transactions: Transaction[];
   addTransaction: (tx: Omit<Transaction, "id" | "date">) => void;
+  updateTransaction: (id: string, tx: Omit<Transaction, "id" | "date">) => void;
   deleteTransaction: (id: string) => void;
   clearAll: () => void;
   totalIncome: number;
@@ -55,6 +56,19 @@ export function TransactionProvider({ children }: { children: React.ReactNode })
     [persist]
   );
 
+  const updateTransaction = useCallback(
+    (id: string, tx: Omit<Transaction, "id" | "date">) => {
+      setTransactions((prev) => {
+        const updated = prev.map((t) =>
+          t.id === id ? { ...t, ...tx } : t
+        );
+        persist(updated);
+        return updated;
+      });
+    },
+    [persist]
+  );
+
   const deleteTransaction = useCallback(
     (id: string) => {
       setTransactions((prev) => {
@@ -86,6 +100,7 @@ export function TransactionProvider({ children }: { children: React.ReactNode })
       value={{
         transactions,
         addTransaction,
+        updateTransaction,
         deleteTransaction,
         clearAll,
         totalIncome,
