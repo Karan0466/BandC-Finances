@@ -36,3 +36,27 @@ id = "pCnExJvmMmVE0-nfKrGVX"
 uri = "file://artifacts/bnc-mobile/assets/images/icon.png"
 type = "image"
 title = "generated_image"
+
+[[generated]]
+id = "5qUvzvSC4usl0uDUdmUkM"
+uri = "file://attached_assets/project-1.png"
+type = "image"
+title = "Abstract geometric dark design"
+
+[[generated]]
+id = "X5kzayFRs9uVXhpusm_G4"
+uri = "file://attached_assets/project-2.png"
+type = "image"
+title = "Fluid gradient mesh dark"
+
+[[generated]]
+id = "QfBVSDK3-VePSvgaHjBrl"
+uri = "file://attached_assets/project-3.png"
+type = "image"
+title = "Futuristic metallic texture dark"
+
+[[generated]]
+id = "wYYMQ-jytwOSnTC9yLeYb"
+uri = "file://attached_assets/project-4.png"
+type = "image"
+title = "Minimalist typographic light space"
