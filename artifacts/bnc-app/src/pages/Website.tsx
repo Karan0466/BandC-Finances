@@ -17,7 +17,7 @@ interface ServiceConfig {
 }
 
 const SERVICES: Record<ServiceKey, ServiceConfig> = {
-  painting:    { name: 'Interior Painting',    nameZh: '油漆工程', icon: <PaintRoller className="w-6 h-6" />, pricePerSqFt: { low: 12, high: 22 },  tip: 'Includes primer, 2 finish coats, masking & drop sheets.', accentFrom: 'from-orange-500', accentTo: 'to-amber-400', badge: 'HK$12–22 / sq ft' },
+  painting:    { name: 'Interior Painting',    nameZh: '油漆工程', icon: <PaintRoller className="w-6 h-6" />, pricePerSqFt: { low: 28.75, high: 28.75 },  tip: 'Includes primer, 2 finish coats, masking & drop sheets.', accentFrom: 'from-orange-500', accentTo: 'to-amber-400', badge: 'HK$2,300 / 80 sq ft' },
   floor:       { name: 'Floor Polishing',      nameZh: '地板拋光', icon: <span className="font-bold text-xl leading-none">木</span>, pricePerSqFt: { low: 18, high: 32 }, tip: 'Dust-free sanding, 2 coats sealant, buffing.', accentFrom: 'from-amber-500', accentTo: 'to-yellow-400', badge: 'HK$18–32 / sq ft' },
   renovation:  { name: 'Renovation',           nameZh: '裝修工程', icon: <Hammer className="w-6 h-6" />,      pricePerSqFt: { low: 80, high: 180 }, tip: 'Full reno including materials, labour & management.', accentFrom: 'from-blue-600',   accentTo: 'to-sky-400',   badge: 'HK$80–180 / sq ft' },
   repair:      { name: 'Repair & Maintenance', nameZh: '維修保養', icon: <Wrench className="w-6 h-6" />,      pricePerSqFt: { low: 8,  high: 15  }, tip: 'Estimate only — many repairs are priced by job.',  accentFrom: 'from-slate-600',  accentTo: 'to-slate-400',  badge: 'HK$8–15 / sq ft' },
@@ -113,11 +113,14 @@ function QuoteModal({ service, onClose }: { service: ServiceKey; onClose: () => 
           <div className="p-6 space-y-4">
             <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-6 text-white text-center">
               <div className="text-xs text-slate-400 uppercase tracking-widest mb-2">Estimated Price Range</div>
-              <div className="text-3xl font-extrabold mb-1" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{formatHKD(low)} – {formatHKD(high)}</div>
+              <div className="text-3xl font-extrabold mb-1" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{low === high ? formatHKD(low) : `${formatHKD(low)} – ${formatHKD(high)}`}</div>
               <div className="text-slate-400 text-sm">for {numSqft} sq ft · {cfg.name}</div>
             </div>
             <div className="grid grid-cols-3 gap-2 text-center">
-              {[['Area', `${numSqft} sq ft`], ['Low rate', `HK$${cfg.pricePerSqFt.low}/sqft`], ['High rate', `HK$${cfg.pricePerSqFt.high}/sqft`]].map(([l, v]) => (
+              {(cfg.pricePerSqFt.low === cfg.pricePerSqFt.high
+                ? [['Area', `${numSqft} sq ft`], ['Rate', `HK$${cfg.pricePerSqFt.low}/sqft`], ['Total', formatHKD(low)]]
+                : [['Area', `${numSqft} sq ft`], ['Low rate', `HK$${cfg.pricePerSqFt.low}/sqft`], ['High rate', `HK$${cfg.pricePerSqFt.high}/sqft`]]
+              ).map(([l, v]) => (
                 <div key={l} className="bg-slate-50 rounded-2xl p-3">
                   <div className="text-xs text-slate-400 mb-1">{l}</div>
                   <div className="font-bold text-slate-900 text-xs">{v}</div>
