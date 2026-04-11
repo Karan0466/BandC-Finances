@@ -205,7 +205,7 @@ export default function Website() {
           <p className="text-slate-300 text-lg leading-relaxed mb-10 max-w-xl">
             Painting, floor polishing, renovation and repairs — handled by licensed, experienced professionals across Hong Kong.
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 mb-8">
             <a href="#services"
               className="flex items-center gap-2 bg-orange-600 hover:bg-orange-500 text-white font-bold px-7 py-3.5 rounded-xl transition-all text-sm shadow-lg shadow-orange-900/40">
               Get a Free Estimate <ArrowRight className="w-4 h-4" />
@@ -214,6 +214,14 @@ export default function Website() {
               className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold px-7 py-3.5 rounded-xl transition-all text-sm backdrop-blur-sm">
               <Phone className="w-4 h-4" /> +852 9773 1440
             </a>
+          </div>
+          <div className="flex items-center gap-3 w-fit bg-emerald-500/15 border border-emerald-400/30 backdrop-blur-sm px-5 py-3 rounded-2xl">
+            <span className="relative flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400"></span>
+            </span>
+            <span className="text-emerald-300 font-bold text-sm tracking-wide">Available 24/7</span>
+            <span className="text-emerald-400/60 text-xs">· Call or WhatsApp anytime</span>
           </div>
         </div>
       </section>
@@ -225,7 +233,7 @@ export default function Website() {
             { value: '1,000+', label: 'Happy Clients' },
             { value: '15+',    label: 'Years Experience' },
             { value: '4.9★',   label: 'Average Rating' },
-            { value: '2 hrs',  label: 'Quote Response' },
+            { value: '24/7',   label: 'Always Available' },
           ].map(s => (
             <div key={s.label}>
               <div className="text-2xl font-extrabold text-orange-400 mb-1" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{s.value}</div>
@@ -309,7 +317,7 @@ export default function Website() {
           <div className="grid md:grid-cols-3 gap-6">
             {[
               { icon: <ShieldCheck className="w-6 h-6" />, title: 'Licensed & Insured', desc: 'Registered HK contractor with full public liability coverage on every single job.' },
-              { icon: <Clock className="w-6 h-6" />,       title: 'Fast Response',      desc: 'WhatsApp reply within 2 hours. Quote within 24 hours. Emergency callouts available.' },
+              { icon: <Clock className="w-6 h-6" />,       title: '24/7 Availability',  desc: 'We\'re available around the clock — call or WhatsApp us any time of day or night, including weekends and holidays.' },
               { icon: <BadgeCheck className="w-6 h-6" />,  title: '15+ Years Experience', desc: 'Trusted by over 1,000 Hong Kong homeowners across HK Island, Kowloon & NT.' },
             ].map((item, i) => (
               <div key={i} className="flex items-start gap-4 bg-white/5 border border-white/10 rounded-2xl p-6">

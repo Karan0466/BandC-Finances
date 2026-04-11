@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { Clipboard } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
@@ -82,7 +82,7 @@ export default function TransactionsScreen() {
     setShowModal(true);
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     const lines = [
       "B&C Handyman — Transaction Summary",
       `Date: ${new Date().toLocaleDateString("en-HK")}`,
@@ -96,7 +96,7 @@ export default function TransactionsScreen() {
           `[${t.type === "income" ? "+" : "-"}] ${formatHKD(t.amount)}  ${t.description}  (${t.category})  ${formatDate(t.date)}`
       ),
     ].join("\n");
-    Clipboard.setString(lines);
+    await Clipboard.setStringAsync(lines);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Alert.alert("Copied!", "Summary copied to clipboard.");
   };
