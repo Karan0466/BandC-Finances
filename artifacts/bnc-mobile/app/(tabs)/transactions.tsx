@@ -77,6 +77,20 @@ export default function TransactionsScreen() {
       sort === "amount" ? b.amount - a.amount : new Date(b.date).getTime() - new Date(a.date).getTime()
     );
 
+  // Running balance — computed chronologically over all transactions, then mapped to filtered list
+  const balanceMap = React.useMemo(() => {
+    const sorted = [...transactions].sort(
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+    );
+    const map = new Map<string, number>();
+    let running = 0;
+    for (const t of sorted) {
+      running += t.type === "income" ? t.amount : -t.amount;
+      map.set(t.id, running);
+    }
+    return map;
+  }, [transactions]);
+
   const handleEdit = (tx: Transaction) => {
     setEditingTx(tx);
     setShowModal(true);
@@ -238,6 +252,8 @@ export default function TransactionsScreen() {
         renderItem={({ item: tx }) => {
           const isIncome = tx.type === "income";
           const accentColor = isIncome ? "#22C55E" : "#EF4444";
+          const bal = balanceMap.get(tx.id) ?? 0;
+          const balPositive = bal >= 0;
           return (
             <View style={[styles.txCard, { backgroundColor: colors.card, borderRadius: 16, marginBottom: 10 }]}>
               <View
@@ -259,6 +275,18 @@ export default function TransactionsScreen() {
                 <Text style={{ fontSize: 12, color: colors.mutedForeground, marginTop: 3 }}>
                   {tx.category} · {formatDate(tx.date)}
                 </Text>
+                <View style={{
+                  flexDirection: "row", alignItems: "center", gap: 4, marginTop: 5,
+                  alignSelf: "flex-start",
+                  backgroundColor: balPositive ? "#22C55E15" : "#EF444415",
+                  borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2,
+                  borderWidth: 1, borderColor: balPositive ? "#22C55E25" : "#EF444425",
+                }}>
+                  <Feather name="credit-card" size={9} color={balPositive ? "#22C55E" : "#EF4444"} />
+                  <Text style={{ fontSize: 10, fontWeight: "700" as const, color: balPositive ? "#22C55E" : "#EF4444" }}>
+                    Bal: {balPositive ? "" : "−"}{formatHKD(Math.abs(bal))}
+                  </Text>
+                </View>
               </View>
 
               <View style={{ alignItems: "flex-end", gap: 6, marginLeft: 8 }}>

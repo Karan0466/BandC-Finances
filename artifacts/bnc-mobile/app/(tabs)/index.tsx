@@ -123,7 +123,7 @@ function getMonthOptions() {
 export default function OverviewScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { transactions, clearAll, loading } = useTransactions();
+  const { transactions, clearAll, isLoading } = useTransactions();
   const [showModal, setShowModal] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -224,7 +224,7 @@ export default function OverviewScreen() {
         </LinearGradient>
 
         <View style={{ paddingHorizontal: 16, marginTop: -12 }}>
-          {loading ? (
+          {isLoading ? (
             <View style={{ alignItems: "center", paddingVertical: 48 }}>
               <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>Loading…</Text>
             </View>

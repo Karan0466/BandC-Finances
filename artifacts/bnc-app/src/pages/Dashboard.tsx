@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
@@ -6,18 +6,17 @@ import {
 import {
   TrendingUp, DollarSign, Briefcase,
   Wrench, Hammer, Plus, Download,
-  Calendar, Building2, ChevronDown, X, Trash2, Pencil
+  Calendar, Building2, ChevronDown, X, Trash2
 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  useListTransactions,
+  useCreateTransaction,
+  useDeleteTransaction,
+  getListTransactionsQueryKey,
+} from '@workspace/api-client-react';
 
 type TrxType = 'income' | 'expense';
-interface Transaction {
-  id: string;
-  date: string;
-  description: string;
-  category: string;
-  amount: number;
-  type: TrxType;
-}
 
 const EXPENSE_COLORS: Record<string, string> = {
   Materials: '#0f172a',
@@ -65,7 +64,9 @@ const formatHKD = (val: number) =>
 const INCOME_CATEGORIES = ['Renovation', 'Painting', 'Floor Polishing', 'Repair', 'Other'];
 const EXPENSE_CATEGORIES = ['Materials', 'Labour', 'Transport', 'Equipment', 'Other'];
 
-const API_BASE = '/api';
+function generateId(): string {
+  return `TRX-${Date.now()}-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
+}
 
 function getMonthOptions(): { label: string; year: number; month: number }[] {
   const now = new Date();
@@ -81,20 +82,7 @@ function getMonthOptions(): { label: string; year: number; month: number }[] {
   return options;
 }
 
-function parseTrxDate(dateStr: string): Date {
-  const lower = dateStr.toLowerCase();
-  const now = new Date();
-  if (lower.startsWith('today')) return now;
-  if (lower.startsWith('yesterday')) {
-    const y = new Date(now);
-    y.setDate(y.getDate() - 1);
-    return y;
-  }
-  const parsed = new Date(dateStr);
-  return isNaN(parsed.getTime()) ? now : parsed;
-}
-
-function getLast6MonthsData(transactions: Transaction[]) {
+function getLast6MonthsData(transactions: { type: string; amount: number; date: string }[]) {
   const months: Record<string, { month: string; revenue: number; expenses: number }> = {};
   const labels: string[] = [];
   for (let i = 5; i >= 0; i--) {
@@ -106,7 +94,7 @@ function getLast6MonthsData(transactions: Transaction[]) {
     months[key] = { month: label, revenue: 0, expenses: 0 };
   }
   for (const t of transactions) {
-    const d = parseTrxDate(t.date);
+    const d = new Date(t.date);
     const key = `${d.getFullYear()}-${d.getMonth()}`;
     if (!months[key]) continue;
     if (t.type === 'income') months[key].revenue += t.amount;
@@ -116,11 +104,26 @@ function getLast6MonthsData(transactions: Transaction[]) {
 }
 
 export default function Dashboard() {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: transactions = [], isLoading } = useListTransactions({
+    query: { queryKey: getListTransactionsQueryKey(), refetchInterval: 15000 },
+  });
+  const createMutation = useCreateTransaction({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListTransactionsQueryKey() });
+      },
+    },
+  });
+  const deleteMutation = useDeleteTransaction({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListTransactionsQueryKey() });
+      },
+    },
+  });
 
   const [showModal, setShowModal] = useState(false);
-  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [form, setForm] = useState({ type: 'income' as TrxType, desc: '', category: 'Renovation', amount: '' });
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -132,20 +135,7 @@ export default function Dashboard() {
 
   const selectedMonth = monthOptions[selectedMonthIdx];
 
-  const fetchTransactions = useCallback(async () => {
-    try {
-      const res = await fetch(`${API_BASE}/transactions`);
-      if (res.ok) {
-        const data = await res.json();
-        setTransactions(data);
-      }
-    } catch {}
-    setLoading(false);
-  }, []);
-
-  useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
-
-  useEffect(() => {
+  React.useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (monthDropdownRef.current && !monthDropdownRef.current.contains(e.target as Node)) {
         setShowMonthDropdown(false);
@@ -156,7 +146,7 @@ export default function Dashboard() {
   }, []);
 
   const filteredTransactions = transactions.filter(trx => {
-    const d = parseTrxDate(trx.date);
+    const d = new Date(trx.date);
     const matchMonth = d.getFullYear() === selectedMonth.year && d.getMonth() === selectedMonth.month;
     if (!matchMonth) return false;
     if (!search.trim()) return true;
@@ -184,91 +174,61 @@ export default function Dashboard() {
   const maxIncome = incomeByCategory.reduce((m, c) => Math.max(m, c.total), 0);
   const revenueTrend = getLast6MonthsData(transactions);
 
-  function openAddModal() {
-    setEditingTx(null);
-    setForm({ type: 'income', desc: '', category: 'Renovation', amount: '' });
-    setError('');
-    setShowModal(true);
-  }
-
-  function openEditModal(tx: Transaction) {
-    setEditingTx(tx);
-    setForm({
-      type: tx.type,
-      desc: tx.description,
-      category: tx.category,
-      amount: String(Math.abs(tx.amount)),
-    });
-    setError('');
-    setShowModal(true);
+  // Running balance — sorted oldest-first so each row shows cumulative balance at that point
+  const sortedForBalance = [...filteredTransactions].sort(
+    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+  );
+  const balanceMap = new Map<string, number>();
+  let running = 0;
+  for (const trx of sortedForBalance) {
+    running += trx.type === 'income' ? trx.amount : -trx.amount;
+    balanceMap.set(trx.id, running);
   }
 
   function handleTypeChange(type: TrxType) {
     setForm(f => ({ ...f, type, category: type === 'income' ? 'Renovation' : 'Materials' }));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
     const amt = parseFloat(form.amount);
     if (!form.desc.trim()) return setError('Please enter a description.');
     if (isNaN(amt) || amt <= 0) return setError('Please enter a valid positive amount.');
 
-    const now = new Date();
-    const h = now.getHours(), m = String(now.getMinutes()).padStart(2, '0');
-    const dateStr = now.toISOString().split('T')[0];
-
-    if (editingTx) {
-      const res = await fetch(`${API_BASE}/transactions/${editingTx.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          description: form.desc.trim(),
-          category: form.category,
-          amount: form.type === 'income' ? amt : -amt,
-          type: form.type,
-          date: editingTx.date,
-        }),
-      });
-      if (res.ok) {
-        const updated = await res.json();
-        setTransactions(prev => prev.map(t => t.id === updated.id ? updated : t));
-      }
-    } else {
-      const newId = `TRX-${Date.now()}`;
-      const res = await fetch(`${API_BASE}/transactions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: newId,
-          description: form.desc.trim(),
-          category: form.category,
-          amount: form.type === 'income' ? amt : -amt,
-          type: form.type,
-          date: dateStr,
-        }),
-      });
-      if (res.ok) {
-        const created = await res.json();
-        setTransactions(prev => [created, ...prev]);
-      }
-    }
-
-    setForm({ type: 'income', desc: '', category: 'Renovation', amount: '' });
-    setShowModal(false);
-    setEditingTx(null);
+    createMutation.mutate({
+      data: {
+        id: generateId(),
+        type: form.type,
+        amount: amt,
+        description: form.desc.trim(),
+        category: form.category,
+        date: new Date().toISOString(),
+      },
+    }, {
+      onSuccess: () => {
+        setForm({ type: 'income', desc: '', category: 'Renovation', amount: '' });
+        setShowModal(false);
+      },
+      onError: () => {
+        setError('Failed to save transaction. Please try again.');
+      },
+    });
   }
 
-  async function handleDelete(id: string) {
-    await fetch(`${API_BASE}/transactions/${id}`, { method: 'DELETE' });
-    setTransactions(prev => prev.filter(t => t.id !== id));
+  function handleDelete(id: string) {
+    deleteMutation.mutate({ id });
   }
 
   function handleExport() {
     const header = ['ID', 'Date', 'Description', 'Category', 'Amount', 'Type'];
     const rows = transactions.map(t => [
-      t.id, t.date, `"${t.description.replace(/"/g, '""')}"`,
-      t.category, t.amount, t.type,
+      t.id,
+      t.date,
+      `"${t.description.replace(/"/g, '""')}"`,
+      t.category,
+      t.amount,
+      t.type,
     ]);
     const csv = [header, ...rows].map(r => r.join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -286,7 +246,7 @@ export default function Dashboard() {
           <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowModal(false)} />
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold text-slate-900">{editingTx ? 'Edit Transaction' : 'New Transaction'}</h3>
+              <h3 className="text-lg font-bold text-slate-900">New Transaction</h3>
               <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600 transition-colors">
                 <X className="w-5 h-5" />
               </button>
@@ -339,9 +299,9 @@ export default function Dashboard() {
                   className="flex-1 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors">
                   Cancel
                 </button>
-                <button type="submit"
-                  className="flex-1 py-2.5 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors">
-                  {editingTx ? 'Save Changes' : 'Add Transaction'}
+                <button type="submit" disabled={createMutation.isPending}
+                  className="flex-1 py-2.5 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-60">
+                  {createMutation.isPending ? 'Saving…' : 'Add Transaction'}
                 </button>
               </div>
             </form>
@@ -402,17 +362,20 @@ export default function Dashboard() {
               className="flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 transition-colors">
               <Download className="w-4 h-4" /> Export
             </button>
-            <button onClick={openAddModal}
+            <button onClick={() => setShowModal(true)}
               className="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors">
               <Plus className="w-4 h-4" /> New Transaction
             </button>
           </div>
         </div>
 
-        {loading ? (
-          <div className="flex items-center justify-center py-24 text-slate-400 text-sm">Loading…</div>
-        ) : (
+        {isLoading && (
+          <div className="flex items-center justify-center py-12 text-slate-500">Loading transactions…</div>
+        )}
+
+        {!isLoading && (
           <>
+            {/* KPI Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               {[
                 { label: 'Total Revenue',  value: formatHKD(totalRevenue),  sub: selectedMonth.label, subColor: 'text-emerald-600', icon: <DollarSign className="w-4 h-4 text-slate-400" /> },
@@ -479,7 +442,7 @@ export default function Dashboard() {
 
               <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
                 <div className="mb-1 font-semibold text-slate-900">Expense Breakdown</div>
-                <div className="text-xs text-slate-400 mb-4">Current month</div>
+                <div className="text-xs text-slate-400 mb-4">Current transactions</div>
                 {expenseBreakdown.length > 0 ? (
                   <>
                     <div className="h-[200px] w-full">
@@ -505,7 +468,7 @@ export default function Dashboard() {
                     </div>
                   </>
                 ) : (
-                  <div className="h-[200px] flex items-center justify-center text-slate-400 text-sm">No expenses this month</div>
+                  <div className="h-[200px] flex items-center justify-center text-slate-400 text-sm">No expenses yet</div>
                 )}
               </div>
             </div>
@@ -515,12 +478,9 @@ export default function Dashboard() {
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
                   <div>
                     <div className="font-semibold text-slate-900">Recent Transactions</div>
-                    <div className="text-xs text-slate-400">
-                      {filteredTransactions.length} record{filteredTransactions.length !== 1 ? 's' : ''} for {selectedMonth.label}
-                      {search ? ` · "${search}"` : ''}
-                    </div>
+                    <div className="text-xs text-slate-400">Latest income and expenses</div>
                   </div>
-                  <button onClick={openAddModal}
+                  <button onClick={() => setShowModal(true)}
                     className="flex items-center gap-1 text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg font-semibold transition-colors">
                     <Plus className="w-3 h-3" /> Add
                   </button>
@@ -533,49 +493,53 @@ export default function Dashboard() {
                         <th className="px-4 py-3 font-medium">Category</th>
                         <th className="px-4 py-3 font-medium">Date</th>
                         <th className="px-4 py-3 font-medium text-right">Amount</th>
-                        <th className="px-4 py-3 font-medium text-right">Actions</th>
+                        <th className="px-4 py-3 font-medium text-right">Balance</th>
+                        <th className="px-4 py-3 font-medium"></th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {filteredTransactions.length === 0 ? (
+                      {filteredTransactions.length === 0 && (
                         <tr>
-                          <td colSpan={5} className="px-6 py-12 text-center text-slate-400 text-sm">
-                            {search ? `No results for "${search}"` : 'No transactions this month'}
-                          </td>
+                          <td colSpan={6} className="px-6 py-8 text-center text-slate-400">No transactions for {selectedMonth.label}</td>
                         </tr>
-                      ) : filteredTransactions.map(tx => (
-                        <tr key={tx.id} className="hover:bg-slate-50 group transition-colors">
-                          <td className="px-6 py-3">
-                            <div className="font-medium text-slate-900">{tx.description}</div>
-                            <div className="text-xs text-slate-400">{tx.id}</div>
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
-                              tx.type === 'income'
-                                ? (INCOME_CATEGORY_ICON_BG[tx.category] || 'bg-slate-100 text-slate-600')
-                                : 'bg-slate-100 text-slate-600'
-                            }`}>
-                              {tx.category}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-slate-500">{tx.date}</td>
-                          <td className={`px-4 py-3 text-right font-semibold ${tx.type === 'income' ? 'text-emerald-600' : 'text-rose-500'}`}>
-                            {tx.type === 'income' ? '+' : '-'}{formatHKD(tx.amount)}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <button onClick={() => openEditModal(tx)}
-                                className="p-1.5 rounded-lg hover:bg-blue-50 text-slate-400 hover:text-blue-600 transition-colors">
-                                <Pencil className="w-3.5 h-3.5" />
+                      )}
+                      {filteredTransactions.map(trx => {
+                        const bal = balanceMap.get(trx.id) ?? 0;
+                        const balPositive = bal >= 0;
+                        return (
+                          <tr key={trx.id} className="group hover:bg-slate-50 transition-colors">
+                            <td className="px-6 py-3">
+                              <div className="font-medium text-slate-900">{trx.description}</div>
+                              <div className="text-[11px] text-slate-400">{trx.id}</div>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+                                {trx.category}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
+                              {new Date(trx.date).toLocaleDateString('en-HK', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </td>
+                            <td className={`px-4 py-3 text-right font-semibold ${trx.type === 'income' ? 'text-emerald-600' : 'text-rose-500'}`}>
+                              {trx.type === 'income' ? '+' : '-'}{formatHKD(trx.amount)}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${balPositive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'}`}>
+                                {balPositive ? '' : '−'}{formatHKD(Math.abs(bal))}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <button
+                                onClick={() => handleDelete(trx.id)}
+                                className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500 transition-all"
+                                title="Delete transaction"
+                              >
+                                <Trash2 className="w-4 h-4" />
                               </button>
-                              <button onClick={() => handleDelete(tx.id)}
-                                className="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors">
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -583,30 +547,34 @@ export default function Dashboard() {
 
               <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
                 <div className="mb-1 font-semibold text-slate-900">Revenue by Service</div>
-                <div className="text-xs text-slate-400 mb-4">Income breakdown by category</div>
-                {incomeByCategory.length > 0 ? (
-                  <div className="space-y-4">
+                <div className="text-xs text-slate-400 mb-6">Where your money comes from</div>
+                {incomeByCategory.length === 0 ? (
+                  <div className="flex items-center justify-center h-40 text-slate-400 text-sm">No income for {selectedMonth.label}</div>
+                ) : (
+                  <div className="space-y-6">
                     {incomeByCategory.map(({ cat, total, count }) => (
                       <div key={cat}>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className={`flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium ${INCOME_CATEGORY_ICON_BG[cat] || 'bg-slate-100 text-slate-600'}`}>
-                            {INCOME_CATEGORY_ICONS[cat]}
-                            {cat}
+                        <div className="flex justify-between items-end mb-2">
+                          <div className="flex items-center gap-2">
+                            <div className={`w-8 h-8 rounded flex items-center justify-center ${INCOME_CATEGORY_ICON_BG[cat] ?? 'bg-slate-100 text-slate-600'}`}>
+                              {INCOME_CATEGORY_ICONS[cat]}
+                            </div>
+                            <div>
+                              <div className="text-sm font-medium text-slate-900">{cat}</div>
+                              <div className="text-xs text-slate-500">{count} {count === 1 ? 'transaction' : 'transactions'}</div>
+                            </div>
                           </div>
-                          <div className="text-right">
-                            <div className="text-sm font-semibold text-slate-900">{formatHKD(total)}</div>
-                            <div className="text-xs text-slate-400">{count} job{count !== 1 ? 's' : ''}</div>
-                          </div>
+                          <div className="text-sm font-bold text-slate-900">{formatHKD(total)}</div>
                         </div>
-                        <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                          <div className={`h-full rounded-full ${INCOME_CATEGORY_BAR[cat] || 'bg-slate-400'} transition-all`}
-                            style={{ width: `${maxIncome > 0 ? (total / maxIncome) * 100 : 0}%` }} />
+                        <div className="w-full bg-slate-100 rounded-full h-1.5">
+                          <div
+                            className={`${INCOME_CATEGORY_BAR[cat] ?? 'bg-slate-400'} h-1.5 rounded-full transition-all`}
+                            style={{ width: maxIncome > 0 ? `${Math.round((total / maxIncome) * 100)}%` : '0%' }}
+                          />
                         </div>
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <div className="flex items-center justify-center h-40 text-slate-400 text-sm">No income this month</div>
                 )}
               </div>
             </div>

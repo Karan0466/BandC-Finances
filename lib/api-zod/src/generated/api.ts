@@ -14,3 +14,64 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary List all transactions
+ */
+export const ListTransactionsResponseItem = zod.object({
+  id: zod.string(),
+  type: zod.enum(["income", "expense"]),
+  amount: zod.number(),
+  description: zod.string(),
+  category: zod.string(),
+  date: zod.coerce.date(),
+  createdAt: zod.coerce.date(),
+});
+export const ListTransactionsResponse = zod.array(ListTransactionsResponseItem);
+
+/**
+ * @summary Create a transaction
+ */
+export const CreateTransactionBody = zod.object({
+  id: zod.string(),
+  type: zod.enum(["income", "expense"]),
+  amount: zod.number(),
+  description: zod.string(),
+  category: zod.string(),
+  date: zod.coerce.date(),
+});
+
+/**
+ * @summary Update a transaction
+ */
+export const UpdateTransactionParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateTransactionBody = zod.object({
+  type: zod.enum(["income", "expense"]),
+  amount: zod.number(),
+  description: zod.string(),
+  category: zod.string(),
+});
+
+export const UpdateTransactionResponse = zod.object({
+  id: zod.string(),
+  type: zod.enum(["income", "expense"]),
+  amount: zod.number(),
+  description: zod.string(),
+  category: zod.string(),
+  date: zod.coerce.date(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete a transaction
+ */
+export const DeleteTransactionParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const DeleteTransactionResponse = zod.object({
+  success: zod.boolean(),
+});

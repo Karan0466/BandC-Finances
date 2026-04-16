@@ -8,3 +8,61 @@
 export interface HealthStatus {
   status: string;
 }
+
+export type TransactionType =
+  (typeof TransactionType)[keyof typeof TransactionType];
+
+export const TransactionType = {
+  income: "income",
+  expense: "expense",
+} as const;
+
+export interface Transaction {
+  id: string;
+  type: TransactionType;
+  amount: number;
+  description: string;
+  category: string;
+  date: string;
+  createdAt: string;
+}
+
+export type CreateTransactionRequestType =
+  (typeof CreateTransactionRequestType)[keyof typeof CreateTransactionRequestType];
+
+export const CreateTransactionRequestType = {
+  income: "income",
+  expense: "expense",
+} as const;
+
+export interface CreateTransactionRequest {
+  id: string;
+  type: CreateTransactionRequestType;
+  amount: number;
+  description: string;
+  category: string;
+  date: string;
+}
+
+export type UpdateTransactionRequestType =
+  (typeof UpdateTransactionRequestType)[keyof typeof UpdateTransactionRequestType];
+
+export const UpdateTransactionRequestType = {
+  income: "income",
+  expense: "expense",
+} as const;
+
+export interface UpdateTransactionRequest {
+  type: UpdateTransactionRequestType;
+  amount: number;
+  description: string;
+  category: string;
+}
+
+export interface DeleteResponse {
+  success: boolean;
+}
+
+export interface ErrorResponse {
+  error: string;
+}

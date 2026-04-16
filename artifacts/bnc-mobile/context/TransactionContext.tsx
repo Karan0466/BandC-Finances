@@ -1,4 +1,15 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  useListTransactions,
+  useCreateTransaction,
+  useUpdateTransaction,
+  useDeleteTransaction,
+  getListTransactionsQueryKey,
+  listTransactions as listTransactionsFetch,
+  deleteTransaction as deleteTransactionFetch,
+} from "@workspace/api-client-react";
+import type { Transaction as ApiTransaction } from "@workspace/api-client-react";
 
 export type TransactionType = "income" | "expense";
 
@@ -13,7 +24,7 @@ export interface Transaction {
 
 interface TransactionContextValue {
   transactions: Transaction[];
-  loading: boolean;
+  isLoading: boolean;
   addTransaction: (tx: Omit<Transaction, "id" | "date">) => Promise<void>;
   updateTransaction: (id: string, tx: Omit<Transaction, "id" | "date">) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
@@ -24,83 +35,85 @@ interface TransactionContextValue {
   refresh: () => Promise<void>;
 }
 
-const API_BASE = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api`;
-
 const TransactionContext = createContext<TransactionContextValue | null>(null);
 
+function mapApiTransaction(t: ApiTransaction): Transaction {
+  return {
+    id: t.id,
+    type: t.type as TransactionType,
+    amount: t.amount,
+    description: t.description,
+    category: t.category,
+    date: t.date,
+  };
+}
+
 export function TransactionProvider({ children }: { children: React.ReactNode }) {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: rawTransactions = [], isLoading } = useListTransactions({
+    query: { queryKey: getListTransactionsQueryKey(), refetchInterval: 15000 },
+  });
+  const createMutation = useCreateTransaction();
+  const updateMutation = useUpdateTransaction();
+  const deleteMutation = useDeleteTransaction();
+
+  const transactions: Transaction[] = rawTransactions.map(mapApiTransaction);
+
+  const invalidate = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: getListTransactionsQueryKey() });
+  }, [queryClient]);
 
   const refresh = useCallback(async () => {
-    try {
-      const res = await fetch(`${API_BASE}/transactions`);
-      if (res.ok) {
-        const data: Transaction[] = await res.json();
-        setTransactions(data);
-      }
-    } catch (e) {
-      console.warn("Failed to fetch transactions", e);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    invalidate();
+  }, [invalidate]);
 
-  useEffect(() => { refresh(); }, [refresh]);
-
-  const addTransaction = useCallback(async (tx: Omit<Transaction, "id" | "date">) => {
-    const newId = `TRX-${Date.now()}`;
-    const date = new Date().toISOString().split("T")[0];
-    const body = { ...tx, id: newId, date };
-    try {
-      const res = await fetch(`${API_BASE}/transactions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+  const addTransaction = useCallback(
+    async (tx: Omit<Transaction, "id" | "date">) => {
+      const id = Date.now().toString() + Math.random().toString(36).substr(2, 9);
+      await createMutation.mutateAsync({
+        data: {
+          id,
+          type: tx.type,
+          amount: tx.amount,
+          description: tx.description,
+          category: tx.category,
+          date: new Date().toISOString(),
+        },
       });
-      if (res.ok) {
-        const created: Transaction = await res.json();
-        setTransactions((prev) => [created, ...prev]);
-      }
-    } catch (e) {
-      console.warn("Failed to add transaction", e);
-    }
-  }, []);
+      invalidate();
+    },
+    [createMutation, invalidate]
+  );
 
-  const updateTransaction = useCallback(async (id: string, tx: Omit<Transaction, "id" | "date">) => {
-    try {
-      const existing = transactions.find((t) => t.id === id);
-      const res = await fetch(`${API_BASE}/transactions/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...tx, date: existing?.date ?? new Date().toISOString().split("T")[0] }),
+  const updateTransaction = useCallback(
+    async (id: string, tx: Omit<Transaction, "id" | "date">) => {
+      await updateMutation.mutateAsync({
+        id,
+        data: {
+          type: tx.type,
+          amount: tx.amount,
+          description: tx.description,
+          category: tx.category,
+        },
       });
-      if (res.ok) {
-        const updated: Transaction = await res.json();
-        setTransactions((prev) => prev.map((t) => t.id === id ? updated : t));
-      }
-    } catch (e) {
-      console.warn("Failed to update transaction", e);
-    }
-  }, [transactions]);
+      invalidate();
+    },
+    [updateMutation, invalidate]
+  );
 
-  const deleteTransaction = useCallback(async (id: string) => {
-    try {
-      await fetch(`${API_BASE}/transactions/${id}`, { method: "DELETE" });
-      setTransactions((prev) => prev.filter((t) => t.id !== id));
-    } catch (e) {
-      console.warn("Failed to delete transaction", e);
-    }
-  }, []);
+  const deleteTransactionById = useCallback(
+    async (id: string) => {
+      await deleteMutation.mutateAsync({ id });
+      invalidate();
+    },
+    [deleteMutation, invalidate]
+  );
 
   const clearAll = useCallback(async () => {
-    try {
-      await fetch(`${API_BASE}/transactions`, { method: "DELETE" });
-      setTransactions([]);
-    } catch (e) {
-      console.warn("Failed to clear transactions", e);
-    }
-  }, []);
+    const allTxs = await listTransactionsFetch();
+    await Promise.all(allTxs.map((t) => deleteTransactionFetch(t.id)));
+    invalidate();
+  }, [invalidate]);
 
   const totalIncome = transactions
     .filter((t) => t.type === "income")
@@ -113,12 +126,20 @@ export function TransactionProvider({ children }: { children: React.ReactNode })
   const netProfit = totalIncome - totalExpenses;
 
   return (
-    <TransactionContext.Provider value={{
-      transactions, loading,
-      addTransaction, updateTransaction, deleteTransaction, clearAll,
-      totalIncome, totalExpenses, netProfit,
-      refresh,
-    }}>
+    <TransactionContext.Provider
+      value={{
+        transactions,
+        isLoading,
+        addTransaction,
+        updateTransaction,
+        deleteTransaction: deleteTransactionById,
+        clearAll,
+        totalIncome,
+        totalExpenses,
+        netProfit,
+        refresh,
+      }}
+    >
       {children}
     </TransactionContext.Provider>
   );

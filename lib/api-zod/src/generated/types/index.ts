@@ -6,4 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./createTransactionRequest";
+export * from "./createTransactionRequestType";
+export * from "./deleteResponse";
+export * from "./errorResponse";
 export * from "./healthStatus";
+export * from "./transaction";
+export * from "./transactionType";
+export * from "./updateTransactionRequest";
+export * from "./updateTransactionRequestType";
