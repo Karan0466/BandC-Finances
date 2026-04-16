@@ -77,16 +77,18 @@ export default function TransactionsScreen() {
       sort === "amount" ? b.amount - a.amount : new Date(b.date).getTime() - new Date(a.date).getTime()
     );
 
-  // Per-client balance — net total for all transactions sharing the same description
+  // Per-client balance — net total grouped by clientName (falls back to description)
   const balanceMap = React.useMemo(() => {
     const clientTotals = new Map<string, number>();
     for (const t of transactions) {
+      const key = t.clientName?.trim() || t.description;
       const contrib = t.type === "income" ? t.amount : -t.amount;
-      clientTotals.set(t.description, (clientTotals.get(t.description) ?? 0) + contrib);
+      clientTotals.set(key, (clientTotals.get(key) ?? 0) + contrib);
     }
     const map = new Map<string, number>();
     for (const t of transactions) {
-      map.set(t.id, clientTotals.get(t.description) ?? 0);
+      const key = t.clientName?.trim() || t.description;
+      map.set(t.id, clientTotals.get(key) ?? 0);
     }
     return map;
   }, [transactions]);
@@ -269,6 +271,11 @@ export default function TransactionsScreen() {
               </View>
 
               <View style={{ flex: 1 }}>
+                {tx.clientName ? (
+                  <Text style={{ fontSize: 10, fontWeight: "700" as const, color: "#3B82F6", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 1 }} numberOfLines={1}>
+                    {tx.clientName}
+                  </Text>
+                ) : null}
                 <Text style={{ fontSize: 15, fontWeight: "600" as const, color: colors.foreground }} numberOfLines={1}>
                   {tx.description}
                 </Text>

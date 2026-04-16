@@ -11,6 +11,7 @@ export interface Transaction {
   id: string;
   type: TransactionType;
   amount: number;
+  clientName?: string | null;
   description: string;
   category: string;
   date: Date;

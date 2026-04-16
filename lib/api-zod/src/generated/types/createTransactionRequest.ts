@@ -11,6 +11,7 @@ export interface CreateTransactionRequest {
   id: string;
   type: CreateTransactionRequestType;
   amount: number;
+  clientName?: string;
   description: string;
   category: string;
   date: Date;

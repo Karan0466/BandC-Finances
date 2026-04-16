@@ -17,6 +17,7 @@ export interface Transaction {
   id: string;
   type: TransactionType;
   amount: number;
+  clientName?: string | null;
   description: string;
   category: string;
   date: string;
@@ -42,6 +43,7 @@ function mapApiTransaction(t: ApiTransaction): Transaction {
     id: t.id,
     type: t.type as TransactionType,
     amount: t.amount,
+    clientName: t.clientName ?? null,
     description: t.description,
     category: t.category,
     date: t.date,
@@ -75,6 +77,7 @@ export function TransactionProvider({ children }: { children: React.ReactNode })
           id,
           type: tx.type,
           amount: tx.amount,
+          clientName: tx.clientName ?? undefined,
           description: tx.description,
           category: tx.category,
           date: new Date().toISOString(),
@@ -92,6 +95,7 @@ export function TransactionProvider({ children }: { children: React.ReactNode })
         data: {
           type: tx.type,
           amount: tx.amount,
+          clientName: tx.clientName ?? undefined,
           description: tx.description,
           category: tx.category,
         },

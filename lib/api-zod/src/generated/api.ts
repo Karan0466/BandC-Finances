@@ -22,6 +22,7 @@ export const ListTransactionsResponseItem = zod.object({
   id: zod.string(),
   type: zod.enum(["income", "expense"]),
   amount: zod.number(),
+  clientName: zod.string().nullish(),
   description: zod.string(),
   category: zod.string(),
   date: zod.coerce.date(),
@@ -36,6 +37,7 @@ export const CreateTransactionBody = zod.object({
   id: zod.string(),
   type: zod.enum(["income", "expense"]),
   amount: zod.number(),
+  clientName: zod.string().optional(),
   description: zod.string(),
   category: zod.string(),
   date: zod.coerce.date(),
@@ -51,6 +53,7 @@ export const UpdateTransactionParams = zod.object({
 export const UpdateTransactionBody = zod.object({
   type: zod.enum(["income", "expense"]),
   amount: zod.number(),
+  clientName: zod.string().optional(),
   description: zod.string(),
   category: zod.string(),
 });
@@ -59,6 +62,7 @@ export const UpdateTransactionResponse = zod.object({
   id: zod.string(),
   type: zod.enum(["income", "expense"]),
   amount: zod.number(),
+  clientName: zod.string().nullish(),
   description: zod.string(),
   category: zod.string(),
   date: zod.coerce.date(),

@@ -124,7 +124,7 @@ export default function Dashboard() {
   });
 
   const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({ type: 'income' as TrxType, desc: '', category: 'Renovation', amount: '' });
+  const [form, setForm] = useState({ type: 'income' as TrxType, clientName: '', desc: '', category: 'Renovation', amount: '' });
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
 
@@ -151,7 +151,7 @@ export default function Dashboard() {
     if (!matchMonth) return false;
     if (!search.trim()) return true;
     const q = search.toLowerCase();
-    return trx.description.toLowerCase().includes(q) || trx.category.toLowerCase().includes(q);
+    return trx.description.toLowerCase().includes(q) || trx.category.toLowerCase().includes(q) || (trx.clientName ?? '').toLowerCase().includes(q);
   });
 
   const totalRevenue  = filteredTransactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
@@ -174,15 +174,17 @@ export default function Dashboard() {
   const maxIncome = incomeByCategory.reduce((m, c) => Math.max(m, c.total), 0);
   const revenueTrend = getLast6MonthsData(transactions);
 
-  // Per-client balance — net total for all transactions sharing the same description
+  // Per-client balance — net total grouped by clientName (falls back to description)
   const clientTotals = new Map<string, number>();
   for (const trx of filteredTransactions) {
+    const key = trx.clientName?.trim() || trx.description;
     const contrib = trx.type === 'income' ? trx.amount : -Math.abs(trx.amount);
-    clientTotals.set(trx.description, (clientTotals.get(trx.description) ?? 0) + contrib);
+    clientTotals.set(key, (clientTotals.get(key) ?? 0) + contrib);
   }
   const balanceMap = new Map<string, number>();
   for (const trx of filteredTransactions) {
-    balanceMap.set(trx.id, clientTotals.get(trx.description) ?? 0);
+    const key = trx.clientName?.trim() || trx.description;
+    balanceMap.set(trx.id, clientTotals.get(key) ?? 0);
   }
 
   function handleTypeChange(type: TrxType) {
@@ -201,13 +203,14 @@ export default function Dashboard() {
         id: generateId(),
         type: form.type,
         amount: amt,
+        clientName: form.clientName.trim() || undefined,
         description: form.desc.trim(),
         category: form.category,
         date: new Date().toISOString(),
       },
     }, {
       onSuccess: () => {
-        setForm({ type: 'income', desc: '', category: 'Renovation', amount: '' });
+        setForm({ type: 'income', clientName: '', desc: '', category: 'Renovation', amount: '' });
         setShowModal(false);
       },
       onError: () => {
@@ -264,6 +267,15 @@ export default function Dashboard() {
                     - Expense
                   </button>
                 </div>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 block">Client Name</label>
+                <input
+                  placeholder="e.g. Mr. Chan / ABC Co."
+                  value={form.clientName}
+                  onChange={e => setForm(f => ({ ...f, clientName: e.target.value }))}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
               </div>
               <div>
                 <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 block">Description</label>
@@ -509,6 +521,9 @@ export default function Dashboard() {
                         return (
                           <tr key={trx.id} className="group hover:bg-slate-50 transition-colors">
                             <td className="px-6 py-3">
+                              {trx.clientName && (
+                                <div className="text-[11px] font-semibold text-blue-600 uppercase tracking-wide mb-0.5">{trx.clientName}</div>
+                              )}
                               <div className="font-medium text-slate-900">{trx.description}</div>
                               <div className="text-[11px] text-slate-400">{trx.id}</div>
                             </td>

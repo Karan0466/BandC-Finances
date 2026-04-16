@@ -37,6 +37,7 @@ export default function AddTransactionModal({ visible, onClose, editingTransacti
 
   const [type, setType] = useState<"income" | "expense">("income");
   const [amount, setAmount] = useState("");
+  const [clientName, setClientName] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("Other");
 
@@ -44,11 +45,13 @@ export default function AddTransactionModal({ visible, onClose, editingTransacti
     if (editingTransaction) {
       setType(editingTransaction.type);
       setAmount(editingTransaction.amount.toString());
+      setClientName(editingTransaction.clientName ?? "");
       setDescription(editingTransaction.description);
       setCategory(editingTransaction.category);
     } else {
       setType("income");
       setAmount("");
+      setClientName("");
       setDescription("");
       setCategory("Other");
     }
@@ -65,11 +68,12 @@ export default function AddTransactionModal({ visible, onClose, editingTransacti
       updateTransaction(editingTransaction.id, {
         type,
         amount: parsed,
+        clientName: clientName.trim() || undefined,
         description: description.trim(),
         category,
       });
     } else {
-      addTransaction({ type, amount: parsed, description: description.trim(), category });
+      addTransaction({ type, amount: parsed, clientName: clientName.trim() || undefined, description: description.trim(), category });
     }
     onClose();
   };
@@ -139,6 +143,16 @@ export default function AddTransactionModal({ visible, onClose, editingTransacti
                     testID="amount-input"
                   />
                 </View>
+
+                <Text style={[styles.label, { color: colors.mutedForeground }]}>Client Name</Text>
+                <TextInput
+                  style={[styles.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+                  placeholder="e.g. Mr. Chan / ABC Co."
+                  placeholderTextColor={colors.mutedForeground}
+                  value={clientName}
+                  onChangeText={setClientName}
+                  testID="client-name-input"
+                />
 
                 <Text style={[styles.label, { color: colors.mutedForeground }]}>Description</Text>
                 <TextInput

@@ -10,6 +10,7 @@ function serializeRow(r: typeof transactionsTable.$inferSelect) {
     id: r.id,
     type: r.type,
     amount: Number(r.amount),
+    clientName: r.clientName ?? null,
     description: r.description,
     category: r.category,
     date: r.date instanceof Date ? r.date.toISOString() : String(r.date),
@@ -36,13 +37,14 @@ router.post("/transactions", async (req, res): Promise<void> => {
       res.status(400).json({ error: "Invalid transaction data" });
       return;
     }
-    const { id, type, amount, description, category, date } = parsed.data;
+    const { id, type, amount, clientName, description, category, date } = parsed.data;
     const rows = await db
       .insert(transactionsTable)
       .values({
         id,
         type,
         amount: String(amount),
+        clientName: clientName ?? null,
         description,
         category,
         date: date instanceof Date ? date : new Date(date),
@@ -66,10 +68,10 @@ router.put("/transactions/:id", async (req, res): Promise<void> => {
       res.status(400).json({ error: "Invalid transaction data" });
       return;
     }
-    const { type, amount, description, category } = parsed.data;
+    const { type, amount, clientName, description, category } = parsed.data;
     const rows = await db
       .update(transactionsTable)
-      .set({ type, amount: String(amount), description, category })
+      .set({ type, amount: String(amount), clientName: clientName ?? null, description, category })
       .where(eq(transactionsTable.id, id))
       .returning();
     if (rows.length === 0) {

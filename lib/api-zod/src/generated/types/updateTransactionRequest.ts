@@ -10,6 +10,7 @@ import type { UpdateTransactionRequestType } from "./updateTransactionRequestTyp
 export interface UpdateTransactionRequest {
   type: UpdateTransactionRequestType;
   amount: number;
+  clientName?: string;
   description: string;
   category: string;
 }
