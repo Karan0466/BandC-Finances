@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   PaintRoller, Hammer, Wrench, Phone, MessageCircle, Mail, MapPin,
   ChevronRight, ShieldCheck, Clock, Star, X, Calculator, Ruler,
-  ChevronUp, Zap, CheckCircle2, ArrowRight, BadgeCheck, Users, Briefcase, LayoutDashboard
+  ChevronUp, ChevronDown, Zap, CheckCircle2, ArrowRight, BadgeCheck, Users, Briefcase, LayoutDashboard
 } from 'lucide-react';
 import { Link } from 'wouter';
 
@@ -14,143 +14,190 @@ interface ServiceConfig {
   name: string; nameZh: string; icon: React.ReactNode;
   pricePerSqFt: { low: number; high: number }; tip: string;
   accentFrom: string; accentTo: string; badge: string;
+  includes: string[];
+  examples: string[];
 }
 
 const SERVICES: Record<ServiceKey, ServiceConfig> = {
-  painting:    { name: 'Interior Painting',    nameZh: '油漆工程', icon: <PaintRoller className="w-6 h-6" />, pricePerSqFt: { low: 28.75, high: 32.5 },  tip: 'Includes primer, 2 finish coats, masking & drop sheets.', accentFrom: 'from-orange-500', accentTo: 'to-amber-400', badge: 'HK$2,300–2,600 / 80 sq ft' },
-  floor:       { name: 'Floor Polishing',      nameZh: '地板拋光', icon: <span className="font-bold text-xl leading-none">木</span>, pricePerSqFt: { low: 18, high: 32 }, tip: 'Dust-free sanding, 2 coats sealant, buffing.', accentFrom: 'from-amber-500', accentTo: 'to-yellow-400', badge: 'HK$18–32 / sq ft' },
-  renovation:  { name: 'Renovation',           nameZh: '裝修工程', icon: <Hammer className="w-6 h-6" />,      pricePerSqFt: { low: 80, high: 180 }, tip: 'Full reno including materials, labour & management.', accentFrom: 'from-blue-600',   accentTo: 'to-sky-400',   badge: 'HK$80–180 / sq ft' },
-  repair:      { name: 'Repair & Maintenance', nameZh: '維修保養', icon: <Wrench className="w-6 h-6" />,      pricePerSqFt: { low: 8,  high: 15  }, tip: 'Estimate only — many repairs are priced by job.',  accentFrom: 'from-slate-600',  accentTo: 'to-slate-400',  badge: 'HK$8–15 / sq ft' },
+  painting: {
+    name: 'Interior Painting', nameZh: '油漆工程',
+    icon: <PaintRoller className="w-6 h-6" />,
+    pricePerSqFt: { low: 28.75, high: 32.5 },
+    tip: 'Includes primer, 2 finish coats, masking & drop sheets.',
+    accentFrom: 'from-orange-500', accentTo: 'to-amber-400',
+    badge: 'HK$2,300–2,600 / 80 sq ft',
+    includes: ['Primer coat on all surfaces', '2 full finish coats', 'Masking tape & drop sheet protection', 'Wall preparation & crack filling', 'Furniture moved & returned', 'Full cleanup on completion'],
+    examples: ['3-room flat repaint — Wan Chai', 'Feature wall + ceiling — Taikoo Shing', 'Full apartment — Mid-Levels', 'Office interior — Kwun Tong'],
+  },
+  floor: {
+    name: 'Floor Polishing', nameZh: '地板拋光',
+    icon: <span className="font-bold text-xl leading-none">木</span>,
+    pricePerSqFt: { low: 18, high: 32 },
+    tip: 'Dust-free sanding, 2 coats sealant, buffing.',
+    accentFrom: 'from-amber-500', accentTo: 'to-yellow-400',
+    badge: 'HK$18–32 / sq ft',
+    includes: ['Dust-free sanding machine', '2 coats of protective sealant', 'Machine buffing & high-gloss finish', 'Edge & corner hand detailing', 'Old varnish & stain removal', 'Final inspection & touch-up'],
+    examples: ['Parquet restoration — Kennedy Town', 'Solid wood polish — Kowloon Tong', 'Hardwood buffing — Happy Valley', 'Living & dining room — Sai Kung'],
+  },
+  renovation: {
+    name: 'Renovation', nameZh: '裝修工程',
+    icon: <Hammer className="w-6 h-6" />,
+    pricePerSqFt: { low: 80, high: 180 },
+    tip: 'Full reno including materials, labour & management.',
+    accentFrom: 'from-blue-600', accentTo: 'to-sky-400',
+    badge: 'HK$80–180 / sq ft',
+    includes: ['Full project management', 'Materials sourcing & delivery', 'Electrical & plumbing works', 'Carpentry & partitioning', 'Tiling & flooring installation', 'Painting & final finishing'],
+    examples: ['2BR full renovation — Sha Tin', 'Kitchen & bathroom remodel — Sai Wan Ho', 'Office fit-out — Kwun Tong', 'Whole flat strip-out & rebuild — Yuen Long'],
+  },
+  repair: {
+    name: 'Repair & Maintenance', nameZh: '維修保養',
+    icon: <Wrench className="w-6 h-6" />,
+    pricePerSqFt: { low: 8, high: 15 },
+    tip: 'Estimate only — many repairs are priced by job.',
+    accentFrom: 'from-slate-600', accentTo: 'to-slate-400',
+    badge: 'HK$8–15 / sq ft',
+    includes: ['Free on-site assessment', 'Leaking pipe & tap repairs', 'Electrical fault finding & fixing', 'Door, window & lock repairs', 'Wall patching & crack sealing', 'Fixture & appliance installation'],
+    examples: ['Leaking pipe — North Point', 'Broken door hinge & lock — Yau Ma Tei', 'Light fixture replacement — Tsuen Wan', 'Ceiling water damage repair — Causeway Bay'],
+  },
 };
 
 const formatHKD = (val: number) =>
   new Intl.NumberFormat('en-HK', { style: 'currency', currency: 'HKD', minimumFractionDigits: 0 }).format(val);
 
-/* ── Quote Modal ────────────────────────────────────────── */
-function QuoteModal({ service, onClose }: { service: ServiceKey; onClose: () => void }) {
-  const cfg = SERVICES[service];
+/* ── Expandable Service Card ────────────────────────────── */
+function ServiceCard({ serviceKey, cfg, open, onToggle }: {
+  serviceKey: ServiceKey;
+  cfg: ServiceConfig;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const [sqft, setSqft] = useState('');
-  const [name, setName] = useState('');
-  const [notes, setNotes] = useState('');
-  const [step, setStep] = useState<'form' | 'result'>('form');
-
   const numSqft = parseFloat(sqft);
   const isValid = !isNaN(numSqft) && numSqft > 0;
   const low  = isValid ? Math.round(numSqft * cfg.pricePerSqFt.low)  : 0;
   const high = isValid ? Math.round(numSqft * cfg.pricePerSqFt.high) : 0;
 
-  function handleEstimate(e: React.FormEvent) { e.preventDefault(); if (isValid) setStep('result'); }
-
   function buildWhatsApp() {
     const lines = [
       `Hi B&C Handyman, I'd like a quote for:`, ``,
       `🔧 Service: ${cfg.name} (${cfg.nameZh})`,
-      `📐 Area: ${numSqft} sq ft`,
-      `💰 Estimated range: ${formatHKD(low)} – ${formatHKD(high)}`,
-      name  ? `👤 Name: ${name}`   : '',
-      notes ? `📝 Notes: ${notes}` : '',
-      ``, `Please confirm availability and final pricing. Thank you!`,
+      isValid ? `📐 Area: ${numSqft} sq ft` : '',
+      isValid ? `💰 Estimated range: ${formatHKD(low)} – ${formatHKD(high)}` : '',
+      ``, `Please confirm availability and pricing. Thank you!`,
     ].filter(Boolean).join('\n');
     return `https://wa.me/85297731440?text=${encodeURIComponent(lines)}`;
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-md" onClick={onClose} />
-      <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
-        {/* Modal Header */}
-        <div className={`bg-gradient-to-r ${cfg.accentFrom} ${cfg.accentTo} px-6 py-5`}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center text-white">{cfg.icon}</div>
-              <div>
-                <div className="font-bold text-white text-base" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{cfg.name}</div>
-                <div className="text-white/70 text-xs">{cfg.nameZh} · Instant Estimate</div>
-              </div>
-            </div>
-            <button onClick={onClose} className="text-white/70 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-white/10">
-              <X className="w-5 h-5" />
-            </button>
+    <div className={`bg-white rounded-2xl overflow-hidden border transition-all duration-300 ${open ? 'border-orange-300 shadow-2xl shadow-orange-100' : 'border-slate-100 hover:border-slate-200 hover:shadow-xl'}`}>
+      {/* Card image + click-to-expand header */}
+      <button
+        onClick={onToggle}
+        className="w-full text-left focus:outline-none group"
+      >
+        <div className="h-52 overflow-hidden relative">
+          <img
+            src={`${BASE}/images/bnc-${serviceKey === 'painting' ? 'painting' : serviceKey === 'floor' ? 'floor' : serviceKey === 'renovation' ? 'reno' : 'repair'}.png`}
+            alt={cfg.name}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+          />
+          <div className={`absolute top-4 left-4 bg-gradient-to-r ${cfg.accentFrom} ${cfg.accentTo} text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-md`}>
+            {cfg.badge}
+          </div>
+          <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          <div className={`absolute bottom-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${open ? 'bg-orange-500 text-white rotate-180' : 'bg-white/90 text-slate-700'}`}>
+            <ChevronDown className="w-4 h-4" />
           </div>
         </div>
+        <div className="px-6 pt-5 pb-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`w-10 h-10 bg-gradient-to-br ${cfg.accentFrom} ${cfg.accentTo} rounded-xl flex items-center justify-center text-white shadow-sm`}>
+              {cfg.icon}
+            </div>
+            <div>
+              <h3 className="font-extrabold text-slate-900 text-lg leading-tight" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{cfg.name}</h3>
+              <div className="text-xs text-slate-400 font-medium">{cfg.nameZh}</div>
+            </div>
+          </div>
+          <span className={`text-xs font-bold px-2.5 py-1 rounded-full transition-colors ${open ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-slate-500'}`}>
+            {open ? 'Close' : 'View work'}
+          </span>
+        </div>
+      </button>
 
-        {step === 'form' ? (
-          <form onSubmit={handleEstimate} className="p-6 space-y-4">
-            <div>
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 block">Area Size</label>
-              <div className="relative">
-                <Ruler className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input type="number" min="1" step="1" placeholder="e.g. 500"
-                  value={sqft} onChange={e => setSqft(e.target.value)} autoFocus
-                  className="w-full pl-11 pr-16 py-3.5 rounded-2xl border-2 border-slate-100 focus:border-orange-400 focus:outline-none text-slate-900 font-semibold text-xl transition-colors bg-slate-50 focus:bg-white"
-                />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium">sq ft</span>
-              </div>
-              {isValid && (
-                <div className="mt-3 bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 rounded-2xl px-4 py-3 flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-orange-600 font-semibold text-sm"><Zap className="w-4 h-4" /> Instant estimate</div>
-                  <div className="text-orange-700 font-extrabold text-lg">{formatHKD(low)} – {formatHKD(high)}</div>
-                </div>
-              )}
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{cfg.tip}</p>
-            </div>
-            <div>
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 block">Your Name <span className="font-normal normal-case">(optional)</span></label>
-              <input type="text" placeholder="e.g. Mr Chan" value={name} onChange={e => setName(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl border-2 border-slate-100 focus:border-orange-400 focus:outline-none text-slate-900 transition-colors bg-slate-50 focus:bg-white text-sm" />
-            </div>
-            <div>
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 block">Notes <span className="font-normal normal-case">(optional)</span></label>
-              <textarea rows={2} placeholder="e.g. 3-bedroom flat in Wan Chai, walls only" value={notes} onChange={e => setNotes(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl border-2 border-slate-100 focus:border-orange-400 focus:outline-none text-slate-900 transition-colors bg-slate-50 focus:bg-white text-sm resize-none" />
-            </div>
-            <button type="submit" disabled={!isValid}
-              className="w-full py-4 rounded-2xl font-bold text-sm bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 disabled:opacity-30 disabled:cursor-not-allowed text-white transition-all flex items-center justify-center gap-2 shadow-lg shadow-orange-200">
-              <Calculator className="w-4 h-4" /> Calculate My Estimate
-            </button>
-          </form>
-        ) : (
-          <div className="p-6 space-y-4">
-            <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-6 text-white text-center">
-              <div className="text-xs text-slate-400 uppercase tracking-widest mb-2">Estimated Price Range</div>
-              <div className="text-3xl font-extrabold mb-1" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{low === high ? formatHKD(low) : `${formatHKD(low)} – ${formatHKD(high)}`}</div>
-              <div className="text-slate-400 text-sm">for {numSqft} sq ft · {cfg.name}</div>
-            </div>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              {(cfg.pricePerSqFt.low === cfg.pricePerSqFt.high
-                ? [['Area', `${numSqft} sq ft`], ['Rate', `HK$${cfg.pricePerSqFt.low}/sqft`], ['Total', formatHKD(low)]]
-                : [['Area', `${numSqft} sq ft`], ['Low rate', `HK$${cfg.pricePerSqFt.low}/sqft`], ['High rate', `HK$${cfg.pricePerSqFt.high}/sqft`]]
-              ).map(([l, v]) => (
-                <div key={l} className="bg-slate-50 rounded-2xl p-3">
-                  <div className="text-xs text-slate-400 mb-1">{l}</div>
-                  <div className="font-bold text-slate-900 text-xs">{v}</div>
+      {/* Expanded content */}
+      {open && (
+        <div className="px-6 pb-7 space-y-6 border-t border-slate-100">
+          <p className="text-slate-500 text-sm leading-relaxed pt-4">{cfg.tip}</p>
+
+          {/* What's included */}
+          <div>
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">What's included</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {cfg.includes.map(item => (
+                <div key={item} className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                  <span className="text-sm text-slate-700">{item}</span>
                 </div>
               ))}
             </div>
-            <p className="text-xs text-slate-400 text-center leading-relaxed">Final price depends on site conditions, materials and access. Contact us for a free on-site quote.</p>
-            <div className="space-y-2.5">
-              <a href={buildWhatsApp()} target="_blank" rel="noopener noreferrer"
-                className="flex items-center justify-center gap-3 w-full bg-[#25D366] hover:bg-[#1eb85a] text-white font-bold py-4 px-6 rounded-2xl transition-colors shadow-lg shadow-green-100">
-                <MessageCircle className="w-5 h-5" /> Send via WhatsApp
-              </a>
-              <a href="tel:+85297731440"
-                className="flex items-center justify-center gap-3 w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-3 px-6 rounded-2xl transition-colors text-sm">
-                <Phone className="w-4 h-4" /> Call +852 9773 1440
-              </a>
-            </div>
-            <button onClick={() => setStep('form')} className="w-full text-slate-400 hover:text-slate-600 text-xs flex items-center justify-center gap-1 transition-colors">
-              <ChevronUp className="w-3 h-3" /> Edit estimate
-            </button>
           </div>
-        )}
-      </div>
+
+          {/* Example jobs */}
+          <div>
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Recent jobs</div>
+            <div className="flex flex-wrap gap-2">
+              {cfg.examples.map(ex => (
+                <span key={ex} className="text-xs bg-slate-50 border border-slate-200 text-slate-600 px-3 py-1.5 rounded-full font-medium">{ex}</span>
+              ))}
+            </div>
+          </div>
+
+          {/* Inline estimate calculator */}
+          <div className="bg-slate-50 rounded-2xl p-5 space-y-3">
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">Quick estimate</div>
+            <div className="relative">
+              <Ruler className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="number" min="1" step="1" placeholder="Enter area in sq ft…"
+                value={sqft} onChange={e => setSqft(e.target.value)}
+                className="w-full pl-11 pr-16 py-3 rounded-xl border-2 border-slate-200 focus:border-orange-400 focus:outline-none text-slate-900 font-semibold text-base transition-colors bg-white"
+              />
+              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium">sq ft</span>
+            </div>
+            {isValid && (
+              <div className="bg-gradient-to-r from-orange-500 to-amber-400 rounded-xl px-5 py-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-2 text-white/90 text-sm font-semibold">
+                  <Zap className="w-4 h-4" /> Estimate for {numSqft} sq ft
+                </div>
+                <div className="text-white font-extrabold text-xl" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                  {low === high ? formatHKD(low) : `${formatHKD(low)}–${formatHKD(high)}`}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* CTA buttons */}
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <a href={buildWhatsApp()} target="_blank" rel="noopener noreferrer"
+              className="flex-1 flex items-center justify-center gap-2.5 bg-[#25D366] hover:bg-[#1eb85a] text-white font-bold py-3.5 rounded-xl transition-colors text-sm shadow-lg shadow-green-100">
+              <MessageCircle className="w-4 h-4" /> Book via WhatsApp
+            </a>
+            <a href="tel:+85297731440"
+              className="flex-1 flex items-center justify-center gap-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3.5 rounded-xl transition-colors text-sm">
+              <Phone className="w-4 h-4" /> Call Us
+            </a>
+          </div>
+          <p className="text-xs text-slate-400 text-center">Final price confirmed after free on-site visit · No obligation</p>
+        </div>
+      )}
     </div>
   );
 }
 
 /* ── Main Website ────────────────────────────────────────── */
 export default function Website() {
-  const [quoteService, setQuoteService] = useState<ServiceKey | null>(null);
+  const [expandedService, setExpandedService] = useState<ServiceKey | null>(null);
 
   const testimonials = [
     { name: 'Mrs. Wong', location: 'Mid-Levels', rating: 5, service: 'Renovation', text: 'B&C transformed our flat in just 3 weeks. Clean, professional and exactly on budget. Will definitely use again.' },
@@ -167,7 +214,6 @@ export default function Website() {
   return (
     <div className="min-h-screen bg-white text-slate-900" style={{ fontFamily: "'Inter', sans-serif" }}>
 
-      {quoteService && <QuoteModal service={quoteService} onClose={() => setQuoteService(null)} />}
 
       {/* ── NAV ── */}
       <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-slate-100 shadow-sm">
@@ -257,35 +303,13 @@ export default function Website() {
 
           <div className="grid md:grid-cols-2 gap-6">
             {(Object.entries(SERVICES) as [ServiceKey, ServiceConfig][]).map(([key, cfg]) => (
-              <div key={key} className="group bg-white rounded-2xl overflow-hidden border border-slate-100 hover:border-slate-200 hover:shadow-xl transition-all duration-300">
-                <div className="h-56 overflow-hidden relative">
-                  <img
-                    src={`${BASE}/images/bnc-${key === 'painting' ? 'painting' : key === 'floor' ? 'floor' : key === 'renovation' ? 'reno' : 'repair'}.png`}
-                    alt={cfg.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                  />
-                  <div className={`absolute top-4 left-4 bg-gradient-to-r ${cfg.accentFrom} ${cfg.accentTo} text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-md`}>
-                    {cfg.badge}
-                  </div>
-                </div>
-                <div className="p-6">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className={`w-10 h-10 bg-gradient-to-br ${cfg.accentFrom} ${cfg.accentTo} rounded-xl flex items-center justify-center text-white shadow-sm`}>
-                      {cfg.icon}
-                    </div>
-                    <div>
-                      <h3 className="font-extrabold text-slate-900 text-lg leading-tight" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{cfg.name}</h3>
-                      <div className="text-xs text-slate-400 font-medium">{cfg.nameZh}</div>
-                    </div>
-                  </div>
-                  <p className="text-slate-500 text-sm leading-relaxed mb-5">{cfg.tip}</p>
-                  <button onClick={() => setQuoteService(key)}
-                    className="group/btn flex items-center gap-2 text-orange-600 text-sm font-bold hover:gap-3 transition-all">
-                    <Calculator className="w-4 h-4" /> Get Instant Estimate
-                    <ChevronRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
-                  </button>
-                </div>
-              </div>
+              <ServiceCard
+                key={key}
+                serviceKey={key}
+                cfg={cfg}
+                open={expandedService === key}
+                onToggle={() => setExpandedService(expandedService === key ? null : key)}
+              />
             ))}
           </div>
         </div>
