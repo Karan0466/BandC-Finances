@@ -77,16 +77,16 @@ export default function TransactionsScreen() {
       sort === "amount" ? b.amount - a.amount : new Date(b.date).getTime() - new Date(a.date).getTime()
     );
 
-  // Running balance — computed chronologically over all transactions, then mapped to filtered list
+  // Per-client balance — net total for all transactions sharing the same description
   const balanceMap = React.useMemo(() => {
-    const sorted = [...transactions].sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-    );
+    const clientTotals = new Map<string, number>();
+    for (const t of transactions) {
+      const contrib = t.type === "income" ? t.amount : -t.amount;
+      clientTotals.set(t.description, (clientTotals.get(t.description) ?? 0) + contrib);
+    }
     const map = new Map<string, number>();
-    let running = 0;
-    for (const t of sorted) {
-      running += t.type === "income" ? t.amount : -t.amount;
-      map.set(t.id, running);
+    for (const t of transactions) {
+      map.set(t.id, clientTotals.get(t.description) ?? 0);
     }
     return map;
   }, [transactions]);
@@ -284,7 +284,7 @@ export default function TransactionsScreen() {
                 }}>
                   <Feather name="credit-card" size={9} color={balPositive ? "#22C55E" : "#EF4444"} />
                   <Text style={{ fontSize: 10, fontWeight: "700" as const, color: balPositive ? "#22C55E" : "#EF4444" }}>
-                    Bal: {balPositive ? "" : "−"}{formatHKD(Math.abs(bal))}
+                    Client: {balPositive ? "" : "−"}{formatHKD(Math.abs(bal))}
                   </Text>
                 </View>
               </View>

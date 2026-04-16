@@ -174,15 +174,15 @@ export default function Dashboard() {
   const maxIncome = incomeByCategory.reduce((m, c) => Math.max(m, c.total), 0);
   const revenueTrend = getLast6MonthsData(transactions);
 
-  // Running balance — sorted oldest-first so each row shows cumulative balance at that point
-  const sortedForBalance = [...filteredTransactions].sort(
-    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-  );
+  // Per-client balance — net total for all transactions sharing the same description
+  const clientTotals = new Map<string, number>();
+  for (const trx of filteredTransactions) {
+    const contrib = trx.type === 'income' ? trx.amount : -Math.abs(trx.amount);
+    clientTotals.set(trx.description, (clientTotals.get(trx.description) ?? 0) + contrib);
+  }
   const balanceMap = new Map<string, number>();
-  let running = 0;
-  for (const trx of sortedForBalance) {
-    running += trx.type === 'income' ? trx.amount : -trx.amount;
-    balanceMap.set(trx.id, running);
+  for (const trx of filteredTransactions) {
+    balanceMap.set(trx.id, clientTotals.get(trx.description) ?? 0);
   }
 
   function handleTypeChange(type: TrxType) {
@@ -493,7 +493,7 @@ export default function Dashboard() {
                         <th className="px-4 py-3 font-medium">Category</th>
                         <th className="px-4 py-3 font-medium">Date</th>
                         <th className="px-4 py-3 font-medium text-right">Amount</th>
-                        <th className="px-4 py-3 font-medium text-right">Balance</th>
+                        <th className="px-4 py-3 font-medium text-right">Client Total</th>
                         <th className="px-4 py-3 font-medium"></th>
                       </tr>
                     </thead>
